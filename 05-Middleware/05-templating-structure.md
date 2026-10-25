@@ -399,8 +399,8 @@ The README in your repository explains every requirement in detail.
 
 ```bash
 npm install
-npm test                                     # all requirements
-npm test -- --test-name-pattern="^R1:"       # one requirement
+npm test                                                      # all requirements
+node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
 ```
 
 **Submit:** commit your work, then run `npm run submit`. You can submit as often as you like; the latest submission counts.

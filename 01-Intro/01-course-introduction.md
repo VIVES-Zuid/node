@@ -117,8 +117,8 @@ Every chapter ends with a lab. We use **Classroom 50** to hand out the labs and 
 4. Work and test locally. `npm test` runs the same checks as the autograder:
 
    ```bash
-   npm test                                  # all requirements
-   npm test -- --test-name-pattern="^R1:"    # one requirement
+   npm test                                                      # all requirements
+   node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
    ```
 
 5. Commit your work and submit it:
