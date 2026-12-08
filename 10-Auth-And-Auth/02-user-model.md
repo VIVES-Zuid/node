@@ -1,62 +1,53 @@
 # User Model & Registration
 
-## Step 1: Create the User Model
+---
 
-Create `models/user.js`:
+## The user model
+
+`src/models/user.js`, in the same shape as the genre model of chapter 8:
 
 ```javascript
-const Joi = require('joi');
 const mongoose = require('mongoose');
+const Joi = require('joi');
 
 const userSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: true,
-    minlength: 5,
-    maxlength: 50
-  },
-  email: {
-    type: String,
-    required: true,
-    minlength: 5,
-    maxlength: 255,
-    unique: true
-  },
-  password: {
-    type: String,
-    required: true,
-    minlength: 5,
-    maxlength: 1024
-  }
+  name:     { type: String, required: true, minlength: 5, maxlength: 50 },
+  email:    { type: String, required: true, minlength: 5, maxlength: 255, unique: true },
+  password: { type: String, required: true, minlength: 5, maxlength: 1024 },
+  isAdmin:  Boolean
 });
 
 const User = mongoose.model('User', userSchema);
 
 function validateUser(user) {
   const schema = Joi.object({
-    name: Joi.string().min(5).max(50).required(),
-    email: Joi.string().min(5).max(255).email().required(),
+    name:     Joi.string().min(5).max(50).required(),
+    email:    Joi.string().min(5).max(255).email().required(),
     password: Joi.string().min(5).max(255).required()
   });
   return schema.validate(user);
 }
 
-exports.User = User;
-exports.validate = validateUser;
+module.exports = { User, validate: validateUser };
 ```
 
-> **Joi note:** from version 17 onward use `Joi.object({...})`. Earlier versions used `Joi.validate(user, schema)`.
+| Question | Answer |
+|---|---|
+| Why `maxlength: 1024` for the password, but `max(255)` in Joi? | The schema stores the **hash**, Joi checks what the user **typed** |
+| Why is `isAdmin` not in Joi? | A user must never make themselves admin by sending `"isAdmin": true` |
 
 ---
 
-## Step 2: Create the Register Route
+## The register route
 
-Create `routes/users.js`:
+`src/routes/users.js`:
 
 ```javascript
-const { User, validate } = require('../models/user');
-const mongoose = require('mongoose');
 const express = require('express');
+const _ = require('lodash');
+const bcrypt = require('bcrypt');
+const { User, validate } = require('../models/user');
+
 const router = express.Router();
 
 router.post('/', async (req, res) => {
@@ -66,132 +57,70 @@ router.post('/', async (req, res) => {
   let user = await User.findOne({ email: req.body.email });
   if (user) return res.status(400).send('User already registered.');
 
-  user = new User({
-    name: req.body.name,
-    email: req.body.email,
-    password: req.body.password
-  });
+  user = new User(_.pick(req.body, ['name', 'email', 'password']));
+  const salt = await bcrypt.genSalt(10);
+  user.password = await bcrypt.hash(user.password, salt);
   await user.save();
-  res.send(user);
+
+  res.send(_.pick(user, ['_id', 'name', 'email']));
 });
 
 module.exports = router;
 ```
 
+And in `src/app.js`: `app.use('/api/users', require('./routes/users'));`
+
+The duplicate check answers 400, as lab 10 asks. (Chapter 8 explained why 409 fits as well: either is fine, as long as you're consistent.)
+
 ---
 
-## Step 3: Register the Route in index.js
-
-In `index.js`, import and use the users router:
+## `_.pick`: choosing fields
 
 ```javascript
-const users = require('./routes/users');
-// ...
-app.use('/api/users', users);
+_.pick({ name: 'Ann', email: 'ann@vives.be', password: 'x', isAdmin: true }, ['name', 'email', 'password'])
+// { name: 'Ann', email: 'ann@vives.be', password: 'x' }
 ```
+
+Used twice, for two different reasons:
+
+| Where | Protects against |
+|---|---|
+| `new User(_.pick(req.body, [...]))` | A client sending fields you didn't expect, such as `isAdmin: true` |
+| `res.send(_.pick(user, [...]))` | Sending the password hash back to the client |
 
 ---
 
-## Step 4: Test with REST Client
+## Never store a password
 
-Create `api_calls/api_calls_users.http`:
+If your database leaks (it happens to large companies every year), every password in it is readable, and people reuse passwords everywhere.
 
-```http
-# Users CALLS
-@base_URL=http://localhost:3000/api/users
-
-### Register a new user
-POST {{base_URL}}
-Content-Type: application/json
-
-{
-    "name": "Vives",
-    "email": "student@vives.be",
-    "password": "12345"
-}
-```
-
-You should get back the user object including the password in plaintext — we'll fix that next.
-
----
-
-## Step 5: Filter the Response with lodash
-
-We don't want to return the password to the client. Two options:
-
-- Manually specify: `res.send({ name: user.name, email: user.email });`
-- Use **lodash** — a utility library with a `pick` method:
-
-```bash
-npm i lodash
-```
-
-In `routes/users.js`:
-
-```javascript
-const _ = require('lodash');
-
-// ...
-user = new User(_.pick(req.body, ['name', 'email', 'password']));
-await user.save();
-res.send(_.pick(user, ['_id', 'name', 'email']));
-```
-
-`_.pick(object, keys)` selects only the listed keys — handy for both reading from `req.body` and filtering what we send back.
-
----
-
-## Step 6: Hash Passwords with bcrypt
-
-Right now passwords are stored as **plaintext** in the database — a serious security risk. We use **bcrypt** to hash them.
-
-```bash
-npm i bcrypt
-```
-
-### How bcrypt works
-
-To avoid recognizable hashes for common passwords, bcrypt adds a **salt** — a random string appended to the password before hashing.
-
-Test it in a temporary file `hash.js`:
+A **hash** is a one-way function: easy to compute, impossible to reverse.
 
 ```javascript
 const bcrypt = require('bcrypt');
-
-async function run() {
-  const salt = await bcrypt.genSalt(10); // 10 rounds
-  const hashed = await bcrypt.hash('1234', salt);
-  console.log(salt);
-  console.log(hashed);
-}
-run();
-```
-
-Running `node hash.js` outputs something like:
-```
-$2b$10$CU0KWo9xy/uI6s5xB1QeVu
-$2b$10$CU0KWo9xy/uI6s5xB1QeVuiRk3QfYk6w/p93pdeGNLIO7H682XDNq
-```
-
-### Apply bcrypt in the register route
-
-In `routes/users.js`, import bcrypt and hash the password before saving:
-
-```javascript
-const bcrypt = require('bcrypt');
-
-// ...inside router.post('/'):
-user = new User(_.pick(req.body, ['name', 'email', 'password']));
 
 const salt = await bcrypt.genSalt(10);
-user.password = await bcrypt.hash(user.password, salt);
-
-await user.save();
-res.send(_.pick(user, ['_id', 'name', 'email']));
+const hashed = await bcrypt.hash('1234', salt);
+console.log(salt);     // $2b$10$CU0KWo9xy/uI6s5xB1QeVu
+console.log(hashed);   // $2b$10$CU0KWo9xy/uI6s5xB1QeVuiRk3QfYk6w/p93pdeGNLIO7H682XDNq
 ```
 
-Test again — the password in MongoDB Compass should now be a long bcrypt hash like `$2b$10$JJCvJDlxQ6faQJx6BQ6RBOUHpLPc5SvIBx7rbr6M1.BzadKLCDl.C`.
+| Part | Why |
+|---|---|
+| **Salt** | A random value mixed in, so two users with password `1234` get **different** hashes, and precomputed tables of common hashes are useless |
+| **10** | The cost: 2¹⁰ rounds. Slow on purpose, so guessing billions of passwords takes too long |
+| The hash contains the salt | That's how `bcrypt.compare` can check a password later (page 3) |
+
+Run it twice: different salt, different hash, same password.
 
 ---
 
-[← Previous: Introduction](01-intro.md) | [🏠 Home](../README.md) | [Next: Login & JWT →](03-login-and-jwt.md)
+## Check yourself
+
+1. Why does the register route pick fields from `req.body` instead of passing `req.body` directly?
+2. Why is a salt needed, if the hash can't be reversed anyway?
+3. Open the `users` collection in Compass after registering. What does the password field look like, and which part is the salt?
+
+---
+
+[← Introduction](./01-intro.md) · [Chapter 10](./01-intro.md) · [Next: Login & JWT →](./03-login-and-jwt.md)

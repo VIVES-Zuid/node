@@ -1,94 +1,60 @@
 # Auth Middleware
 
-## Protecting Routes with Authentication
-
-We want certain endpoints to be accessible only by **authenticated users** (e.g., the POST route in `/routes/genres`).
-
-We could add the token check inside each route:
-
-```javascript
-router.post('/', async (req, res) => {
-  const token = req.header('x-auth-token');
-  // if no token: res.send(401)...
-});
-```
-
-But copying this logic into every route is repetitive. Instead we **extract it into a middleware function**.
-
 ---
 
-### Creating Auth Middleware
+## One check, many routes
 
-Create `middleware/auth.js`:
+Every route that changes data needs the same check: is there a token, and is it valid? Written in every route, that's dozens of copies. A middleware (chapter 5) does it once.
+
+`src/middleware/auth.js`:
 
 ```javascript
 const jwt = require('jsonwebtoken');
 const config = require('config');
 
-module.exports = function (req, res, next) {
+function auth(req, res, next) {
   const token = req.header('x-auth-token');
   if (!token) return res.status(401).send('Access denied. No token provided.');
 
   try {
-    const decoded = jwt.verify(token, config.get('jwtPrivateKey'));
-    req.user = decoded;
+    req.user = jwt.verify(token, config.get('jwtPrivateKey'));
     next();
-  } catch (ex) {
+  } catch {
     res.status(400).send('Invalid token.');
   }
 }
+
+module.exports = auth;
 ```
 
 ---
 
-### How It Works
+## What happens
 
 ```mermaid
-sequenceDiagram
-    participant C as Client
-    participant M as Auth Middleware
-    participant R as Route Handler
-    participant DB as Database
-    
-    C->>M: Request with x-auth-token
-    M->>M: Check if token exists
-    alt No token
-        M->>C: 401 Access denied
-    else Has token
-        M->>M: Verify token
-        alt Invalid token
-            M->>C: 400 Invalid token
-        else Valid token
-            M->>M: Decode payload
-            M->>M: Add to req.user
-            M->>R: next()
-            R->>DB: Query with req.user
-            DB->>R: Response
-            R->>C: 200 OK
-        end
-    end
+flowchart LR
+    R[Request] --> T{"x-auth-token<br/>header?"}
+    T -- no --> E401[401 Access denied]
+    T -- yes --> V{"jwt.verify"}
+    V -- throws --> E400[400 Invalid token]
+    V -- ok --> U["req.user = payload"] --> N["next(): the route"]
 ```
 
----
+| Status | When | Message (lab 10) |
+|---|---|---|
+| 401 | No token at all | `Access denied. No token provided.` |
+| 400 | A token, but not valid (changed, wrong key, garbage) | `Invalid token.` |
+| 403 | Valid token, but not allowed (page 9) | `Access denied.` |
 
-### Key Points
-
-- **Token in Header**: reads from the `x-auth-token` request header
-- **Verification**: uses the JWT secret to check the token's signature
-- **Decoded Payload**: the decoded data (containing `_id`) is attached to `req.user`
-- **next()**: passes control to the route handler if the token is valid
-
----
-
-### HTTP Status Codes
-
-| Status | Meaning | When Used |
-|--------|---------|-----------|
-| **401** | Unauthorized | No token provided |
-| **400** | Bad Request | Invalid/malformed token |
-| **403** | Forbidden | Valid token, insufficient permissions |
-| **200** | OK | Success |
+`req.user` is the decoded payload: `{ _id, isAdmin, iat }`. Every route after `auth` can use it, and can trust it: it was signed by your server.
 
 ---
 
-[← Previous: Login & JWT](03-login-and-jwt.md) | [🏠 Home](../README.md) | [Next: Protecting Routes →](05-protecting-routes.md)
+## Check yourself
+
+1. Why does `jwt.verify` sit inside a `try`?
+2. What is in `req.user`, and why can a route trust `req.user._id` but not `req.body.userId`?
+
+---
+
+[← Login & JWT](./03-login-and-jwt.md) · [Chapter 10](./01-intro.md) · [Next: Protecting routes →](./05-protecting-routes.md)

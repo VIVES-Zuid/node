@@ -15,7 +15,7 @@ Accept a lab through your group's page in [Classroom 50 invites](./classroom50/R
 | 7 | [Lab 07: MongoDB and Mongoose](./07-MongoDB/06-deleting-documents.md) | 07-MongoDB | [template](https://github.com/MilanVives/node-lab-07-mongodb) |
 | 8 | [Lab 08: Data Validation and Persistence](./08-Data-Validation/10-lab.md) | 08-Data-Validation | [template](https://github.com/MilanVives/node-lab-08-validation) |
 | 9 | [Lab 09: Mongoose Modeling](./09-Mongoose-Modeling/10-lab.md) | 09-Mongoose-Modeling | [template](https://github.com/MilanVives/node-lab-09-modeling) |
-| 10 | [Lab 10: Authentication and Authorization](./10-Auth-And-Auth/01-intro.md) | 10-Auth-And-Auth | [template](https://github.com/MilanVives/node-lab-10-auth) |
+| 10 | [Lab 10: Authentication and Authorization](./10-Auth-And-Auth/11-summary.md) | 10-Auth-And-Auth | [template](https://github.com/MilanVives/node-lab-10-auth) |
 | 11 | [Lab 11: Error Handling](./11-Error-Handling/05-best-practices.md) | 11-Error-Handling | [template](https://github.com/MilanVives/node-lab-11-error-handling) |
 | 12 | [Lab 12: Testing](./12-Testing/08-lab.md) | 12-Testing | [template](https://github.com/MilanVives/node-lab-12-testing) |
 | 13 | [Lab 13: Deployment](./13-Deployment/08-lab.md) | 13-Deployment | [template](https://github.com/MilanVives/node-lab-13-deployment) |

@@ -1,147 +1,102 @@
-# Chapter 10 Summary
-
-## Authorization & Authentication — Key Concepts
+# Summary & Lab 10
 
 ---
 
-### What You've Built
-
-Starting from the VivesBib starter, you incrementally added:
-
-1. **User model** (`models/user.js`) with name, email, hashed password, isAdmin
-2. **Register route** (`routes/users.js`) with lodash + bcrypt
-3. **Login route** (`routes/auth.js`) returning a JWT
-4. **Environment variables** via the `config` package
-5. **generateAuthToken** method on the User model (Information Expert Principle)
-6. **Auth middleware** (`middleware/auth.js`) — verifies the JWT
-7. **Protected routes** — POST/PUT/DELETE require a valid token
-8. **/me endpoint** — returns the current user from the token
-9. **Admin middleware** (`middleware/admin.js`) — checks `isAdmin` role
-10. **DELETE protection** — requires both auth + admin
-
----
-
-### Key Components
-
-#### models/user.js
-```javascript
-userSchema.methods.generateAuthToken = function() {
-  return jwt.sign(
-    { _id: this._id, isAdmin: this.isAdmin },
-    config.get('jwtPrivateKey')
-  );
-};
-```
-
-#### middleware/auth.js
-```javascript
-module.exports = function (req, res, next) {
-  const token = req.header('x-auth-token');
-  if (!token) return res.status(401).send('Access denied.');
-  try {
-    req.user = jwt.verify(token, config.get('jwtPrivateKey'));
-    next();
-  } catch (ex) {
-    res.status(400).send('Invalid token.');
-  }
-}
-```
-
-#### middleware/admin.js
-```javascript
-module.exports = function (req, res, next) {
-  if (!req.user.isAdmin) return res.status(403).send('Access Denied');
-  next();
-}
-```
-
----
-
-### File Structure
+## What you built
 
 ```
-project/
-├── config/
-│   ├── default.json                      # { "jwtPrivateKey": "" }
-│   └── custom-environment-variables.json # { "jwtPrivateKey": "vivesbib_jwtPrivateKey" }
+src/
+├── server.js               stops when jwtPrivateKey is missing
 ├── middleware/
-│   ├── auth.js    # authentication — verifies JWT, sets req.user
-│   └── admin.js   # authorization  — checks req.user.isAdmin
+│   ├── auth.js             token → req.user, or 401 / 400
+│   └── admin.js            req.user.isAdmin, or 403
 ├── models/
-│   └── user.js    # User schema + generateAuthToken method
-├── routes/
-│   ├── auth.js    # POST /api/auth — login, returns JWT
-│   ├── users.js   # POST /api/users — register; GET /api/users/me
-│   └── genres.js  # protected CRUD
-└── index.js       # startup check for jwtPrivateKey
+│   └── user.js             User, validate, generateAuthToken
+└── routes/
+    ├── users.js            POST / (register), GET /me
+    ├── auth.js             POST / (log in)
+    └── genres.js           auth on changes, [auth, admin] on DELETE
+config/
+├── default.json                      "jwtPrivateKey": ""
+└── custom-environment-variables.json "jwtPrivateKey": "vivesbib_jwtPrivateKey"
 ```
 
 ---
 
-### HTTP Status Codes
+## Security checklist
 
-| Code | Meaning | Used When |
-|------|---------|-----------|
-| 200 | OK | Success |
-| 400 | Bad Request | Invalid token or bad input |
-| 401 | Unauthorized | No token provided |
-| 403 | Forbidden | Valid user, insufficient role |
-| 404 | Not Found | Resource not found |
+| | Check |
+|---|---|
+| Passwords | Hashed with bcrypt, never sent back, never in a token |
+| Login errors | One message for "unknown email" and "wrong password" |
+| Private key | In an environment variable, not in Git; the server refuses to start without it |
+| Input | `_.pick` on what you accept: no `isAdmin` from the client |
+| Routes | Every change needs `auth`; every delete or admin action `[auth, admin]` |
+| Ownership | "Own data only" compares with `req.user._id`, never with an id from the body |
 
 ---
 
-### Complete Authorization Flow
+## In-class exercise: break the token
 
-```mermaid
-sequenceDiagram
-    participant C as Client
-    participant A as Auth MW
-    participant AD as Admin MW
-    participant R as Route
-    participant DB as Database
-    
-    C->>A: Request + Token
-    
-    alt No Token
-        A->>C: 401 Unauthorized
-    else Invalid Token
-        A->>C: 400 Bad Request
-    else Valid Token
-        A->>A: Decode → req.user
-        A->>AD: next()
-        alt Not Admin
-            AD->>C: 403 Forbidden
-        else Is Admin
-            AD->>R: next()
-            R->>DB: Query
-            DB->>R: Result
-            R->>C: 200 OK + Data
-        end
-    end
+10 minutes, in pairs.
+
+1. Register, log in, and paste your token into [jwt.io](https://jwt.io). What can you read?
+2. On jwt.io, change `isAdmin` to `true` and copy the new token. Try to delete a genre with it. What does the server answer, and why?
+3. Restart the server with a **different** `vivesbib_jwtPrivateKey`. Does your old token still work?
+4. Explain to each other what an attacker could do with the real private key.
+
+---
+
+<!-- lab:lab10-auth -->
+## Lab 10: Authentication and Authorization
+
+Add users, login with JSON Web Tokens, and protect the Vivesbib API with authentication and an admin role.
+
+This lab continues where lab08-validation ended; the starter contains a working version of that lab.
+
+- **Starter template:** [MilanVives/node-lab-10-auth](https://github.com/MilanVives/node-lab-10-auth)
+- **Accept the lab:** use the link on **your own group's page** in [Classroom 50 invites](../classroom50/README.md)
+
+| Requirement | Points |
+|---|---|
+| R1: POST /api/users registers a user | 2 |
+| R2: POST /api/auth logs a user in | 2 |
+| R3: The auth middleware protects changes to genres | 2 |
+| R4: GET /api/users/me returns the current user | 2 |
+| R5: Only admins can delete genres | 2 |
+
+The README in your repository explains every requirement in detail.
+
+**Work locally**
+
+```bash
+npm install
+npm test                                                      # all requirements
+node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
 ```
 
----
+**Submit:** commit your work, then run `npm run submit`. You can submit as often as you like; the latest submission counts.
 
-### Testing Checklist
-
-For every protected route, test:
-
-- [ ] No token → 401
-- [ ] Invalid token → 400
-- [ ] Valid token, not admin (for admin routes) → 403
-- [ ] Valid token, is admin → 200
-- [ ] Valid request, resource not found → 404
+**Feedback:** after a few minutes the **Releases** page of your repository shows your score and a PASS/FAIL line per requirement with the reason for each failure. Your teacher can add comments in the **Feedback** pull request.
+<!-- /lab -->
 
 ---
 
-### Quiz
+## Tips
 
-1. What is the difference between authentication and authorization?
-2. Why does `generateAuthToken` belong on the User model and not in a route file?
-3. What HTTP status codes correspond to: no token, invalid token, not admin?
-4. Why should you not store JWT tokens in the database?
-5. How does the `/me` endpoint prevent users from accessing other users' data?
+- The messages are tested **exactly**, including the final period: copy them from the lab README.
+- `npm test` sets its own private key; for `npm run dev` you set `vivesbib_jwtPrivateKey` yourself (page 3).
+- Make one admin in Compass, and log in again afterwards to get a token with `isAdmin: true`.
 
 ---
 
-[← Previous: Applying Admin Middleware](10-applying-admin.md) | [🏠 Home](../README.md)
+## Check yourself
+
+1. Explain the difference between authentication and authorization with an example from your own project.
+2. Why does `generateAuthToken` belong on the user model and not in a route file?
+3. Which status codes mean: no token, invalid token, not an admin?
+4. How does `/me` prevent users from reading other users' data?
+
+---
+
+[← Applying admin](./10-applying-admin.md) · [Chapter 10](./01-intro.md) · [Next chapter: Error handling →](../11-Error-Handling/01-introduction.md)

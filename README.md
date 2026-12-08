@@ -128,7 +128,7 @@ Referencing vs embedding, hybrid approaches, subdocuments and transactions.
 
 ### [10. Authentication & Authorization](./10-Auth-And-Auth/01-intro.md)
 
-JWT authentication, auth middleware, role-based authorization and logout.
+Users, bcrypt, login with JWT, the auth and admin middleware, the current user and logout.
 
 - [01 - Introduction](./10-Auth-And-Auth/01-intro.md)
 - [02 - User Model & Registration](./10-Auth-And-Auth/02-user-model.md)
@@ -140,7 +140,7 @@ JWT authentication, auth middleware, role-based authorization and logout.
 - [08 - Role-Based Authorization](./10-Auth-And-Auth/08-role-based-auth.md)
 - [09 - Admin Middleware](./10-Auth-And-Auth/09-admin-middleware.md)
 - [10 - Applying Admin Middleware](./10-Auth-And-Auth/10-applying-admin.md)
-- [11 - Summary](./10-Auth-And-Auth/11-summary.md)
+- [11 - Summary & Lab](./10-Auth-And-Auth/11-summary.md)
 
 ### [11. Error Handling](./11-Error-Handling/01-introduction.md)
 

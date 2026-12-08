@@ -1,81 +1,73 @@
 # Protecting Routes
 
-## Applying Auth Middleware to Endpoints
+---
 
-Our routes have three arguments: the path, an optional middleware, and the route handler. We apply the auth middleware selectively — **not all routes need protection**.
+## `auth` on the routes that change data
 
-In `routes/genres.js`, import the middleware and add it to the POST route:
+A route can have middleware between the path and the handler:
 
 ```javascript
+// src/routes/genres.js
 const auth = require('../middleware/auth');
 
-router.post('/', auth, async (req, res) => {
-  const { error } = validate(req.body);
-  if (error) return res.status(400).send(error.details[0].message);
+router.get('/', async (req, res) => { ... });                        // public
+router.get('/:id', validateObjectId, async (req, res) => { ... });   // public
 
-  let genre = new Genre({ name: req.body.name });
-  genre = await genre.save();
-  res.send(genre);
-});
+router.post('/', auth, async (req, res) => { ... });
+router.put('/:id', [auth, validateObjectId], async (req, res) => { ... });
+router.delete('/:id', [auth, validateObjectId], async (req, res) => { ... });   // + admin, page 10
 ```
 
-Every route that passes through `auth` will go through the middleware function first.
+The handlers themselves don't change: if they run, the user is logged in.
+
+Several middleware functions go in an array, and run in that order.
 
 ---
 
-### Testing with REST Client
+## Testing with a `.http` file
 
-Create or update `api_calls/api_calls_genres.http`:
+Log in once, and reuse the token with a named request (chapter 8):
 
 ```http
-@base_URL=http://localhost:3000/api/genres
+@base = http://localhost:3000/api
 
-### POST without token (401)
-POST {{base_URL}}
+### Log in
+# @name login
+POST {{base}}/auth
 Content-Type: application/json
 
-{
-    "name": "Action"
-}
+{ "email": "student@vives.be", "password": "12345" }
 
-###
-
-### POST with invalid token (400)
-POST {{base_URL}}
+### No token: expect 401
+POST {{base}}/genres
 Content-Type: application/json
-x-auth-token: invalid_token_here
 
-{
-    "name": "Action"
-}
+{ "name": "Action" }
 
-###
-
-### POST with valid token (200)
-POST {{base_URL}}
+### Invalid token: expect 400
+POST {{base}}/genres
 Content-Type: application/json
-x-auth-token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+x-auth-token: not-a-token
 
-{
-    "name": "genre2"
-}
+{ "name": "Action" }
+
+### Valid token: expect 201
+POST {{base}}/genres
+Content-Type: application/json
+x-auth-token: {{login.response.body.*}}
+
+{ "name": "Action" }
 ```
+
+The login response is plain text, the token itself: `{{login.response.body.*}}` takes the whole body.
 
 ---
 
-### Middleware Flow
+## Check yourself
 
-```mermaid
-graph LR
-    A[POST /api/genres] --> B[auth middleware]
-    B --> C{Valid Token?}
-    C -->|No| D[401 / 400]
-    C -->|Yes| E[Route Handler]
-    E --> F[Validate Data]
-    F --> G[Save to DB]
-    G --> H[200 OK]
-```
+1. Why are the `GET` routes left public?
+2. In which order do `auth` and `validateObjectId` run in the `PUT` above, and does it matter?
 
 ---
 
-[← Previous: Auth Middleware](04-auth-middleware.md) | [🏠 Home](../README.md) | [Next: Getting Current User →](06-current-user.md)
+[← Auth middleware](./04-auth-middleware.md) · [Chapter 10](./01-intro.md) · [Next: The current user →](./06-current-user.md)

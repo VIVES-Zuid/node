@@ -1,40 +1,47 @@
-# User Logout
-
-## How JWT Logout Works
-
-The token is **not stored on the server** — it lives only on the client. This means there is no server-side "session to delete".
-
-To log out, the client simply **deletes the token** from wherever it stored it (localStorage, sessionStorage, memory). Without the token, future requests will receive a 401.
-
-**Key points:**
-- It is **bad practice** to store tokens in the database (defeats statelessness, adds overhead)
-- If you must store tokens in a DB (e.g., for emergency revocation), **encrypt them first**
-- An extra security measure: only send tokens over **HTTPS** (encrypted transport)
+# Logging Out
 
 ---
 
-### Comparison: Session vs JWT Logout
+## The server can't log you out
 
-| | Session-Based | JWT-Based |
+The server doesn't store tokens: it only checks signatures. So there's nothing on the server to delete.
+
+**Logging out = the client deletes its token.** Without it, the next request gets a 401.
+
+| | Sessions | JWT |
 |---|---|---|
-| Server storage | Yes | No |
-| Logout action | Delete session on server | Delete token on client |
-| Immediate effect | Instant | Until token expiration |
-| Scalability | Harder | Easier |
+| Server stores | Every logged-in session | Nothing |
+| Log out | Delete the session on the server | Delete the token on the client |
+| Effect | Immediate | A copied token stays valid until it expires |
+| Several servers | Must share session storage | Each server only needs the key |
 
 ---
 
-### Best Practices
+## A token that expires
 
-1. **Short token expiration** — limit the damage window if a token is stolen:
-   ```javascript
-   jwt.sign({ _id: this._id }, key, { expiresIn: '1h' });
-   ```
+Without an expiry, a stolen token works **forever**:
 
-2. **HTTPS only** in production — tokens in transit are encrypted
+```javascript
+jwt.sign({ _id: this._id, isAdmin: this.isAdmin }, key, { expiresIn: '1h' });
+```
 
-3. **Refresh tokens** for long-lived sessions — use short-lived access tokens (15min–1hr) paired with long-lived refresh tokens that can be revoked
+After an hour, `jwt.verify` throws `TokenExpiredError`, and the `auth` middleware answers 400.
+
+| Measure | Why |
+|---|---|
+| Short expiry (`15m` to `1h`) | Limits what a stolen token can do |
+| HTTPS only | Nobody can read the token on the way (chapter 13) |
+| Refresh tokens | A long-lived second token, stored on the server so it **can** be revoked, used to get new short-lived tokens |
+
+Refresh tokens are beyond this course; for your final project, an expiry is enough.
 
 ---
 
-[← Previous: Getting Current User](06-current-user.md) | [🏠 Home](../README.md) | [Next: Role-Based Authorization →](08-role-based-auth.md)
+## Check yourself
+
+1. A user clicks "log out", but an attacker copied their token yesterday. Can the attacker still use it?
+2. Why does storing every token in the database undo the main advantage of JWT?
+
+---
+
+[← The current user](./06-current-user.md) · [Chapter 10](./01-intro.md) · [Next: Roles →](./08-role-based-auth.md)

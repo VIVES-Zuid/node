@@ -1,115 +1,97 @@
-# Chapter 10: Authorization & Authentication
+# Chapter 10: Authentication & Authorization
 
-## Introduction
-
-> **Authentication** vs **Authorization**
->
-> **Authentication**: Making the identity of a subject known — e.g., by entering a password.
->
-> **Authorization**: Granting a subject (person or process) rights to access an object (file, system).
->
-> In short: **authentication** = logging in, identifying the user. **authorization** = accessing resources based on that identity.
+Users, passwords and tokens: who may read, change and delete what in the Vivesbib API.
 
 ---
 
-<!-- lab:lab10-auth -->
-## Lab 10: Authentication and Authorization
+## What you'll be able to do
 
-Add users, login with JSON Web Tokens, and protect the Vivesbib API with authentication and an admin role.
-
-This lab continues where lab08-validation ended; the starter contains a working version of that lab.
-
-- **Starter template:** [MilanVives/node-lab-10-auth](https://github.com/MilanVives/node-lab-10-auth)
-- **Accept the lab:** use the link on **your own group's page** in [Classroom 50 invites](../classroom50/README.md)
-
-| Requirement | Points |
-|---|---|
-| R1: POST /api/users registers a user | 2 |
-| R2: POST /api/auth logs a user in | 2 |
-| R3: The auth middleware protects changes to genres | 2 |
-| R4: GET /api/users/me returns the current user | 2 |
-| R5: Only admins can delete genres | 2 |
-
-The README in your repository explains every requirement in detail.
-
-**Work locally**
-
-```bash
-npm install
-npm test                                                      # all requirements
-node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
-```
-
-**Submit:** commit your work, then run `npm run submit`. You can submit as often as you like; the latest submission counts.
-
-**Feedback:** after a few minutes the **Releases** page of your repository shows your score and a PASS/FAIL line per requirement with the reason for each failure. Your teacher can add comments in the **Feedback** pull request.
-<!-- /lab -->
+- Explain the difference between authentication and authorization
+- Store passwords safely with bcrypt, and explain why you never store them as text
+- Log a user in and give them a JSON Web Token (JWT)
+- Protect routes with an `auth` middleware, and admin-only routes with `[auth, admin]`
+- Keep the signing key out of your code, and answer 400, 401 and 403 at the right moments
 
 ---
 
-### Objective
+## Two words
 
-- **Goal:** only logged-in users get rights to modify data → C(R)U(D)
-- **Additional security:** only **admin users** can delete data → (CRU)D
+| | Question | Example | Fails with |
+|---|---|---|---|
+| **Authentication** | **Who** are you? | Logging in with email and password | 401 Unauthorized |
+| **Authorization** | What **may** you do? | Only an admin may delete a genre | 403 Forbidden |
 
-| | CREATE | READ | UPDATE | DELETE |
+Authentication comes first: you can't decide what someone may do until you know who they are.
+
+---
+
+## The goal for Vivesbib
+
+| | Create | Read | Update | Delete |
 |---|---|---|---|---|
-| **Visitor** | ❌ | ✅ | ❌ | ❌ |
-| **Logged-in** | ✅ | ✅ | ✅ | ❌ |
-| **Admin** | ✅ | ✅ | ✅ | ✅ |
+| Visitor | No | Yes | No | No |
+| Logged in | Yes | Yes | Yes | No |
+| Admin | Yes | Yes | Yes | Yes |
+
+Two new endpoints make it possible:
+
+| Endpoint | Body | Returns |
+|---|---|---|
+| `POST /api/users` (register) | `{ name, email, password }` | The user (no password), and a token in the header `x-auth-token` |
+| `POST /api/auth` (log in) | `{ email, password }` | A token |
 
 ---
 
-### Two New Endpoints
-
-We need two new endpoints:
-
-- **Register:** `POST /api/users` → `{ name, email, password }` (email must be unique)
-- **Login:** `POST /api/auth` → `{ email, password }` → returns a JWT
-
----
-
-### Authentication Steps (overview)
-
-1. Create a **User model**
-2. Create a **user endpoint/route** for registration
-3. Create an **auth endpoint/route** for login
-4. **Hash passwords** with bcrypt
-5. Return a **JSON Web Token** on login
-6. Save the **PrivateKey** in an environment variable
-7. Send the **JWT in headers** with each request
-
----
-
-### Topics Covered
-
-- User model + registration route
-- Password hashing with bcrypt
-- Login route + JWT generation
-- Environment variables with the `config` package
-- Information Expert Principle — `generateAuthToken` on the User model
-- Auth middleware (`middleware/auth.js`)
-- Protecting routes
-- Getting the current user (`/me`)
-- User logout
-- Role-based authorization (`isAdmin`)
-- Admin middleware (`middleware/admin.js`)
-
----
-
-### Key Concepts
+## The whole flow
 
 ```mermaid
-graph TB
-    A[Client Request] --> B{Has Token?}
-    B -->|No| C[401 Unauthorized]
-    B -->|Yes| D{Valid Token?}
-    D -->|No| E[400 Invalid Token]
-    D -->|Yes| F{Has Permission?}
-    F -->|No| G[403 Forbidden]
-    F -->|Yes| H[Access Granted]
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    C->>S: POST /api/auth { email, password }
+    S->>S: bcrypt.compare(password, hash)
+    S-->>C: token (a JWT)
+    C->>S: POST /api/genres + header x-auth-token
+    S->>S: auth middleware: jwt.verify(token)
+    S-->>C: 201 Created
 ```
+
+The server keeps no list of logged-in users. The token itself proves who you are, because only the server can sign it.
 
 ---
 
-[🏠 Home](../README.md) | [Next: User Model & Registration →](02-user-model.md)
+## In class (2 hours)
+
+| Time | What |
+|---|---|
+| 0:00–0:10 | Questions about chapter 9 and lab 09 |
+| 0:10–0:40 | Page 2, live: the user model, registration, bcrypt |
+| 0:40–1:05 | Page 3, live: login, JWT, the private key in an environment variable |
+| 1:05–1:25 | Pages 4–6: the `auth` middleware, protecting routes, `/me` |
+| 1:25–1:40 | Pages 7–10: logout, `isAdmin`, the `admin` middleware |
+| 1:40–1:50 | In-class exercise: break the token (page 11) |
+| 1:50–2:00 | Start lab 10 |
+
+At home: lab 10. Step 9 of your final project: users, login, `auth` and `admin` on your routes (see the [project schedule](../PROJECT-SCHEDULE.md)).
+
+---
+
+## Pages
+
+| # | Page | Topic |
+|---|---|---|
+| 1 | Introduction | This page |
+| 2 | [User model & registration](./02-user-model.md) | `User`, `_.pick`, bcrypt |
+| 3 | [Login & JWT](./03-login-and-jwt.md) | `POST /api/auth`, tokens, `config`, `generateAuthToken` |
+| 4 | [Auth middleware](./04-auth-middleware.md) | 401 and 400, `req.user` |
+| 5 | [Protecting routes](./05-protecting-routes.md) | `auth` on changes, testing with `.http` |
+| 6 | [The current user](./06-current-user.md) | `GET /api/users/me` |
+| 7 | [Logging out](./07-user-logout.md) | Why the server can't, expiry |
+| 8 | [Roles](./08-role-based-auth.md) | `isAdmin` in the user and the token |
+| 9 | [Admin middleware](./09-admin-middleware.md) | 403, middleware order |
+| 10 | [Applying admin](./10-applying-admin.md) | `[auth, admin]`, the test matrix |
+| 11 | [Summary & lab](./11-summary.md) | Recap, in-class exercise, **Lab 10** |
+
+---
+
+[Course home](../README.md) · [← Chapter 9](../09-Mongoose-Modeling/01-intro.md) · [Next: User model & registration →](./02-user-model.md)
