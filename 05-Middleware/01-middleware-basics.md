@@ -1,334 +1,194 @@
-# 🔌 Middleware Basics
-
-## 🎯 Understanding Middleware
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Request Processing Pipeline
-
-Functions that execute during the request-response cycle
-
-</div>
+# Middleware Basics
 
 ---
 
-## 📖 What is Middleware?
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Definition
-
-**Middleware** functions are functions that have access to:
-- The **request object** (req)
-- The **response object** (res)
-- The **next** middleware function in the cycle
-
-### Basic Middleware Function
+## You've already used middleware
 
 ```javascript
-app.use((req, res, next) => {
-    console.log('Processing request...');
-    next(); // Pass control to next middleware
-});
+app.use(express.json());
 ```
 
-### Without next()
+`express.json()` returns a **middleware function**: a function that runs for every request, **before** your route handler. It reads the body and puts it in `req.body`.
+
+A middleware function gets three parameters:
 
 ```javascript
-app.use((req, res, next) => {
-    res.send('Request ended here');
-    // No next() - pipeline stops
-});
+function middleware(req, res, next) {
+  // do something with req or res
+  next();   // pass the request on to the next function
+}
 ```
 
-</div>
+Your route handlers are middleware too: they just don't call `next()`, because they answer.
 
 ---
 
-## 🔄 The Request Pipeline
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### How It Works
+## The pipeline
 
 ```mermaid
-graph LR
-    A[Request] --> B[Middleware 1]
-    B --> C[Middleware 2]
-    C --> D[Middleware 3]
-    D --> E[Route Handler]
-    E --> F[Response]
-    style B fill:#4caf50,stroke:#2e7d32,color:#fff
-    style C fill:#4caf50,stroke:#2e7d32,color:#fff
-    style D fill:#4caf50,stroke:#2e7d32,color:#fff
+flowchart LR
+    R[Request] --> J["express.json()"]
+    J --> L[logger]
+    L --> A[auth]
+    A --> H[route handler]
+    H --> S[Response]
+    A -. "401: no token" .-> S
 ```
 
-Each middleware can:
-1. Execute any code
-2. Make changes to req/res objects
-3. End the request-response cycle
-4. Call the next middleware function
+Every middleware does one of two things:
 
-</div>
+| | Then |
+|---|---|
+| Calls `next()` | The next function in line runs |
+| Sends a response (`res.send`, `res.status(...).send`) | The pipeline stops here |
+
+That's how an `auth` middleware works (chapter 10): no valid token, so it answers 401 itself, and the route handler never runs.
 
 ---
 
-## 🏗️ Creating Custom Middleware
+## Your own middleware
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Example: Logger Middleware
-
-**Create `logger.js`:**
+`src/middleware/logger.js`:
 
 ```javascript
-function log(req, res, next) {
-    console.log('Logging...');
-    next(); // IMPORTANT: Pass to next middleware
+function logger(req, res, next) {
+  console.log(`${req.method} ${req.url}`);
+  next();
 }
 
-module.exports = log;
+module.exports = logger;
 ```
 
-**Use in `index.js`:**
+`src/app.js`:
 
 ```javascript
-const express = require('express');
-const logger = require('./logger');
-const app = express();
+const logger = require('./middleware/logger');
 
-app.use(logger); // Apply to all routes
+app.use(express.json());
+app.use(logger);
 
-app.get('/', (req, res) => {
-    res.send('Hello World');
-});
+app.get('/api/genres', (req, res) => res.send(genres));
 ```
 
-**Output when visiting `/`:**
 ```
-Logging...
+GET /api/genres
 ```
 
-</div>
+`app.use(fn)` without a path: `fn` runs for **every** request. Lab 05 asks exactly this (R1).
 
 ---
 
-## ⚠️ Common Middleware Mistakes
-
-<div style="background-color: #ffebee; padding: 25px; border-radius: 10px; border-left: 5px solid #f44336;">
-
-### Forgetting next()
+## Order matters
 
 ```javascript
-// ❌ BAD: Forgot next()
-app.use((req, res, next) => {
-    console.log('Logging...');
-    // Request hangs!
-});
+app.use((req, res, next) => { console.log('first'); next(); });
+app.use((req, res, next) => { console.log('second'); next(); });
+app.get('/', (req, res) => { console.log('handler'); res.send('Hello'); });
 ```
 
-### Calling next() After Sending Response
-
-```javascript
-// ❌ BAD: Can't send response after next()
-app.use((req, res, next) => {
-    res.send('Done');
-    next(); // Error! Response already sent
-});
+```
+first
+second
+handler
 ```
 
-### ✅ Correct Pattern
+Express runs everything in the order of your code. Some consequences:
 
-```javascript
-// Choose one: either send response OR call next()
-app.use((req, res, next) => {
-    console.log('Logging...');
-    next(); // Continue to next middleware
-});
-```
-
-</div>
+| Mistake | Result |
+|---|---|
+| `app.use(express.json())` **after** the routes | `req.body` is `undefined` in every route |
+| A logger after the routes | It never runs for requests that a route answered |
+| An error handler before the routes (chapter 11) | It never catches anything |
 
 ---
 
-## 🎯 Types of Middleware
+## Two classic mistakes
 
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### 1. Application-Level Middleware
-
-Applied to the app instance:
+**Forgetting `next()`**
 
 ```javascript
 app.use((req, res, next) => {
-    console.log('Time:', Date.now());
-    next();
+  console.log('logging');
+  // no next(), no response
 });
 ```
 
-### 📌 What is a Router?
+Nothing answers: the client waits until it times out.
 
-<div style="background-color: #fff9e6; padding: 15px; border-radius: 8px; border-left: 4px solid #ffc107; margin: 15px 0; color: #1a1a1a;">
-
-A **Router** is a mini Express application that groups related routes together. It helps organize your code by separating routes into modules (e.g., `/users`, `/products`, `/admin`).
-
-**Why use routers?**
-- 📁 Better code organization
-- 🔄 Reusable route groups
-- 🎯 Apply middleware to specific route groups only
-
-</div>
-
-### 2. Router-Level Middleware
-
-Applied to router instance:
+**Answering and calling `next()`**
 
 ```javascript
-const router = express.Router();
-
-router.use((req, res, next) => {
-    console.log('Router middleware');
-    next();
+app.use((req, res, next) => {
+  res.send('Done');
+  next();      // the route answers too
 });
 ```
 
-### 3. Error-Handling Middleware
-
-Has 4 parameters:
-
-```javascript
-app.use((err, req, res, next) => {
-    console.error(err.stack);
-    res.status(500).send('Something broke!');
-});
+```
+Error [ERR_HTTP_HEADERS_SENT]: Cannot set headers after they are sent to the client
 ```
 
-</div>
+Rule: do **either** `next()` **or** answer, never both, never neither. Use `return res.status(...).send(...)` to be sure.
 
 ---
 
-## 📍 Middleware Order Matters!
+## Middleware for some routes only
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Example
+Pass middleware as extra arguments to a route:
 
 ```javascript
-const express = require('express');
-const app = express();
-
-// Middleware 1
-app.use((req, res, next) => {
-    console.log('First');
-    next();
-});
-
-// Middleware 2
-app.use((req, res, next) => {
-    console.log('Second');
-    next();
-});
-
-// Route
-app.get('/', (req, res) => {
-    console.log('Route handler');
-    res.send('Hello');
-});
-```
-
-**Output:**
-```
-First
-Second
-Route handler
-```
-
-⚠️ Middleware is executed in the order it's defined!
-
-</div>
-
----
-
-## 🛣️ Route-Specific Middleware
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Apply to Specific Routes
-
-```javascript
-function authenticate(req, res, next) {
-    console.log('Authenticating...');
-    next();
+function auth(req, res, next) {
+  if (!req.headers['x-auth-token']) return res.status(401).send('Access denied.');
+  next();
 }
 
-// Only for /admin routes
-app.get('/admin', authenticate, (req, res) => {
-    res.send('Admin Page');
-});
-
-// Public route (no authentication)
-app.get('/', (req, res) => {
-    res.send('Public Page');
-});
+app.get('/api/genres', (req, res) => { ... });          // public
+app.post('/api/genres', auth, (req, res) => { ... });   // only with a token
+app.delete('/api/genres/:id', [auth, admin], (req, res) => { ... });   // both, in order
 ```
 
-### Multiple Middleware for One Route
+This is exactly how chapter 10 protects routes. Middleware is how you say *"this check applies here"* without repeating it in every handler.
+
+---
+
+## A middleware that removes repetition
+
+In chapter 4, every `POST` and `PUT` started with the same three lines. A **function that returns a middleware** removes them:
 
 ```javascript
-const auth = (req, res, next) => { next(); };
-const log = (req, res, next) => { next(); };
+// src/middleware/validate.js
+function validate(schema) {
+  return (req, res, next) => {
+    const { error } = schema.validate(req.body ?? {});
+    if (error) return res.status(400).send(error.details[0].message);
+    next();
+  };
+}
+module.exports = validate;
+```
 
-app.get('/profile', [auth, log], (req, res) => {
-    res.send('Profile');
+Why `req.body ?? {}`? Without a body parser match, `req.body` is `undefined`, and Joi accepts `undefined` as "no value": the request would get through. With `{}`, Joi answers `"name" is required`.
+
+```javascript
+const genreSchema = Joi.object({ name: Joi.string().min(3).required() });
+
+app.post('/api/genres', validate(genreSchema), (req, res) => {
+  // here the body is guaranteed to be valid
 });
 ```
 
-</div>
+`validate(genreSchema)` runs **once**, when the route is defined, and returns the real middleware. `express.json()` and `morgan('tiny')` work the same way.
+
+Middleware like this is what P9 of the final project means: "your own middleware, where it has a purpose".
 
 ---
 
-## 💡 Best Practices
+## Check yourself
 
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #1a1a1a;">
-
-### Middleware Guidelines
-
-✅ **DO:** Always call `next()` unless ending the response  
-✅ **DO:** Order middleware properly  
-✅ **DO:** Keep middleware functions focused  
-✅ **DO:** Create reusable middleware  
-✅ **DO:** Handle errors in error middleware
-
-❌ **DON'T:** Forget to call next()  
-❌ **DON'T:** Send response after calling next()  
-❌ **DON'T:** Put slow operations in middleware  
-❌ **DON'T:** Modify req/res unnecessarily
-
-</div>
+1. Your logger has no `next()`. What does `GET /api/genres` return?
+2. Why is `app.use(express.json())` usually the first line after `const app = express()`?
+3. Rewrite the `validate` middleware so it can check `req.query` too. What parameter would you add?
 
 ---
 
-## 🎯 Key Takeaways
-
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px; color: #1a1a1a;">
-
-### Middleware Essentials
-
-- Middleware functions process requests in a **pipeline**
-- Each middleware has access to **req**, **res**, and **next**
-- Must call **next()** to pass control to next middleware
-- Order of middleware **matters**
-- Can be applied **globally** or to **specific routes**
-- Express has **built-in**, **third-party**, and **custom** middleware
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 5 Home](./README.md)
-
-[← Previous: Chapter 5 Intro](./README.md) | [Next: Built-in Middleware →](./02-builtin-middleware.md)
-
-</div>
+[Chapter 5](./README.md) · [Next: Built-in middleware →](./02-builtin-middleware.md)

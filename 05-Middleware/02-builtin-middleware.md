@@ -1,363 +1,97 @@
-# 📦 Built-in Middleware
-
-## 🎯 Express Built-in Middleware
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Essential Middleware Included with Express
-
-No installation required!
-
-</div>
+# Built-in Middleware
 
 ---
 
-## 📋 Built-in Middleware Overview
+## Three middleware that come with Express
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Three Main Built-in Middleware
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e8f5e9;">
-<th style="padding: 15px;">Middleware</th>
-<th style="padding: 15px;">Purpose</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>express.json()</strong></td>
-<td style="padding: 15px;">Parse JSON request bodies</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>express.urlencoded()</strong></td>
-<td style="padding: 15px;">Parse URL-encoded form data</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>express.static()</strong></td>
-<td style="padding: 15px;">Serve static files</td>
-</tr>
-</table>
-
-All built into Express - no separate installation needed!
-
-</div>
-
----
-
-## 📝 express.json()
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Parsing JSON Request Bodies
-
-Without this middleware, `req.body` is undefined!
+| Middleware | Reads | Puts it in |
+|---|---|---|
+| `express.json()` | A JSON body: `{"name":"Comedy"}` | `req.body` |
+| `express.urlencoded({ extended: true })` | A form body: `name=Comedy` | `req.body` |
+| `express.static('public')` | — | Serves files from a folder |
 
 ```javascript
-const express = require('express');
-const app = express();
-
-// Enable JSON parsing
 app.use(express.json());
-
-app.post('/api/courses', (req, res) => {
-    console.log(req.body); // Now accessible!
-    res.send(req.body);
-});
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, '..', 'public')));
 ```
-
-### What It Does
-
-- Parses incoming requests with JSON payloads
-- Populates `req.body` with the parsed data
-- Only parses requests with `Content-Type: application/json`
-
-</div>
 
 ---
 
-## 📄 express.urlencoded()
+## `express.urlencoded()`: form data
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Parsing HTML Form Data
-
-For traditional HTML forms that POST data:
-
-```javascript
-app.use(express.urlencoded({ extended: true }));
-```
-
-### The `extended` Option
-
-```javascript
-// Simple parsing (using querystring library)
-app.use(express.urlencoded({ extended: false }));
-
-// Rich parsing (using qs library) - recommended
-app.use(express.urlencoded({ extended: true }));
-```
-
-**Extended: true** allows:
-- Nested objects
-- Arrays
-- Rich data structures
-
-</div>
-
----
-
-## 🧪 Testing express.json() with REST Client
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Create test.http
+An HTML form sends its data as `key=value&key=value`, not as JSON:
 
 ```http
-### Test JSON parsing
-POST http://localhost:3000/api/courses
-Content-Type: application/json
+### Create a genre from form data
+POST http://localhost:3000/api/genres
+Content-Type: application/x-www-form-urlencoded
 
-{
-    "name": "New Course"
-}
+name=Comedy
 ```
 
-### Server Code
+Without `express.urlencoded()`, `req.body` stays `undefined` for this request. With it, `req.body` is `{ name: 'Comedy' }`, exactly as with JSON. Your route doesn't need to know which format the client used.
 
-```javascript
-const express = require('express');
-const app = express();
-
-app.use(express.json());
-
-app.post('/api/courses', (req, res) => {
-    console.log(req.body);
-    res.send(req.body);
-});
-
-app.listen(3000);
-```
-
-**Response:**
-```json
-{
-    "name": "New Course"
-}
-```
-
-</div>
+`extended: true` allows nested objects (`user[name]=Ann` → `{ user: { name: 'Ann' } }`). Lab 05 asks for it (R2).
 
 ---
 
-## 📁 express.static()
+## The `Content-Type` decides
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+Each body parser only reads requests with **its** content type:
 
-### Serving Static Files
+| Request has `Content-Type` | `express.json()` | `express.urlencoded()` |
+|---|---|---|
+| `application/json` | reads it | skips it |
+| `application/x-www-form-urlencoded` | skips it | reads it |
+| missing | skips it | skips it |
 
-Serve CSS, JavaScript, images, and other static assets:
+That's why a `.http` request without `Content-Type: application/json` gives you `undefined` in `req.body`, even though the JSON is right there.
 
-```javascript
-app.use(express.static('public'));
-```
+---
 
-### Directory Structure
+## `express.static()`: files from a folder
 
 ```
 project/
-├── index.js
 ├── public/
-│   ├── readme.txt
-│   ├── style.css
-│   └── app.js
+│   ├── public.txt
+│   ├── css/style.css
+│   └── images/logo.png
+└── src/
+    └── app.js
 ```
 
-### Example
-
-**Create `public/readme.txt`:**
-```
-This is a readme file!
-```
-
-**Add to `index.js`:**
 ```javascript
-app.use(express.static('public'));
+const path = require('node:path');
+app.use(express.static(path.join(__dirname, '..', 'public')));
 ```
 
-**Access in browser:**
-```
-http://localhost:3000/readme.txt
-```
+| URL | File |
+|---|---|
+| `/public.txt` | `public/public.txt` |
+| `/css/style.css` | `public/css/style.css` |
 
-⚠️ Note: `public/` is NOT in the URL!
-
-</div>
+The folder name is **not** in the URL. Want a prefix? `app.use('/static', express.static(...))` → `/static/public.txt`.
 
 ---
 
-## 🔍 How Static Files Work
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### URL Mapping
-
-| File Path | URL |
-|-----------|-----|
-| `public/readme.txt` | `/readme.txt` |
-| `public/css/style.css` | `/css/style.css` |
-| `public/img/logo.png` | `/img/logo.png` |
-
-### Multiple Static Directories
+## Why `path.join(__dirname, ...)`?
 
 ```javascript
-app.use(express.static('public'));
-app.use(express.static('files'));
+app.use(express.static('public'));                                 // relative to process.cwd()
+app.use(express.static(path.join(__dirname, '..', 'public')));     // relative to this file
 ```
 
-Express looks in `public` first, then `files`.
-
-### Virtual Path Prefix
-
-```javascript
-app.use('/static', express.static('public'));
-```
-
-Now files are accessed with `/static` prefix:
-- `/static/readme.txt`
-- `/static/css/style.css`
-
-</div>
+The first version works when you start the app from the project folder, and breaks when the tests, a hosting platform or a colleague start it from somewhere else. Remember `__dirname` vs `process.cwd()` from chapter 2.
 
 ---
 
-## 🎨 Practical Static File Example
+## Check yourself
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Serving a Website
-
-**Directory:**
-```
-public/
-├── index.html
-├── css/
-│   └── style.css
-├── js/
-│   └── app.js
-└── images/
-    └── logo.png
-```
-
-**index.js:**
-```javascript
-const express = require('express');
-const app = express();
-
-app.use(express.static('public'));
-
-app.listen(3000, () => {
-    console.log('Server running on port 3000');
-});
-```
-
-**Visit:** `http://localhost:3000/`  
-→ Automatically serves `public/index.html`
-
-</div>
+1. A form posts `name=Comedy` and your route gets `req.body === undefined`. Name two possible causes.
+2. `public/index.html` exists. What does `GET /` return when `express.static` is registered **before** your `/` route? And after it?
 
 ---
 
-## 🔧 Complete Setup Example
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### All Built-in Middleware Together
-
-```javascript
-const express = require('express');
-const app = express();
-
-// Parse JSON bodies
-app.use(express.json());
-
-// Parse URL-encoded bodies (HTML forms)
-app.use(express.urlencoded({ extended: true }));
-
-// Serve static files
-app.use(express.static('public'));
-
-// API endpoint
-app.post('/api/data', (req, res) => {
-    // req.body is now available
-    res.send(req.body);
-});
-
-app.listen(3000, () => {
-    console.log('Listening on port 3000...');
-});
-```
-
-</div>
-
----
-
-## 💡 Best Practices
-
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #1a1a1a;">
-
-### Built-in Middleware Guidelines
-
-✅ **DO:** Always use `express.json()` for APIs  
-✅ **DO:** Use `urlencoded({ extended: true })` for forms  
-✅ **DO:** Put middleware before route handlers  
-✅ **DO:** Use `static()` for CSS, JS, images  
-✅ **DO:** Organize static files in a public folder
-
-❌ **DON'T:** Forget to enable JSON parsing for APIs  
-❌ **DON'T:** Serve sensitive files with `static()`  
-❌ **DON'T:** Put middleware after routes  
-❌ **DON'T:** Use extended: false unless you have a reason
-
-</div>
-
----
-
-## 📊 Middleware Order Reminder
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Correct Order
-
-```javascript
-const express = require('express');
-const app = express();
-
-// 1. Built-in middleware first
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static('public'));
-
-// 2. Then custom middleware
-app.use(logger);
-
-// 3. Then routes
-app.get('/api/courses', (req, res) => {
-    res.send(courses);
-});
-
-// 4. Error handling last
-app.use((err, req, res, next) => {
-    res.status(500).send('Something broke!');
-});
-```
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 5 Home](./README.md)
-
-[← Previous: Middleware Basics](./01-middleware-basics.md) | [Next: Third-party Middleware →](./03-third-party-middleware.md)
-
-</div>
+[← Middleware basics](./01-middleware-basics.md) · [Chapter 5](./README.md) · [Next: Third-party middleware →](./03-third-party-middleware.md)

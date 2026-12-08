@@ -1,242 +1,90 @@
-# 🛡️ Third-party Middleware
-
-## 🎯 Using npm Middleware Packages
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Extend Express Functionality
-
-helmet, morgan, and more!
-
-</div>
+# Third-party Middleware
 
 ---
 
-## 📚 Third-party Middleware
+## Middleware from npm
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+The [Express website](https://expressjs.com/en/resources/middleware.html) lists dozens of middleware packages. Two you'll use:
 
-### What is Third-party Middleware?
+| Package | Does |
+|---|---|
+| `helmet` | Sets HTTP headers that protect against common attacks |
+| `morgan` | Logs every request in one line |
 
-npm packages that provide middleware functionality:
-
-🔗 **Official list:** [expressjs.com/en/resources/middleware.html](https://expressjs.com/en/resources/middleware.html)
-
-### Popular Examples
-
-- 🛡️ **helmet** - Security headers
-- 📊 **morgan** - HTTP request logger
-- 🍪 **cookie-parser** - Parse cookies
-- 📤 **multer** - Handle file uploads
-- 🔐 **cors** - Enable CORS
-- 🗜️ **compression** - Gzip compression
-
-</div>
+Every middleware runs on **every** request it applies to. Install what you need, not everything that looks useful.
 
 ---
 
-## ⚠️ Performance Consideration
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; border-left: 5px solid #ff9800; color: #1a1a1a;">
-
-### Use Only What You Need!
-
-Each middleware adds overhead to the request pipeline:
-
-```
-Request → MW1 → MW2 → MW3 → MW4 → MW5 → Route → Response
-```
-
-**Impact:**
-- More middleware = Slower responses
-- Each middleware takes time to execute
-- Only install what's necessary
-
-### Best Practice
-
-✅ Install middleware for specific needs  
-❌ Don't install "just in case"
-
-</div>
-
----
-
-## 🛡️ helmet
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Secure Your App
-
-helmet helps secure Express apps by setting various HTTP headers.
-
-### Installation
+## `helmet`
 
 ```bash
 npm i helmet
 ```
 
-### Usage
-
 ```javascript
-const express = require('express');
 const helmet = require('helmet');
-const app = express();
-
-// Apply helmet middleware
 app.use(helmet());
-
-app.get('/', (req, res) => {
-    res.send('Hello World');
-});
-
-app.listen(3000);
 ```
 
-### What helmet Does
+Compare the response headers before and after in REST Client:
 
-Sets security-related HTTP headers:
-- `X-Content-Type-Options`
-- `X-Frame-Options`
-- `Strict-Transport-Security`
-- `X-XSS-Protection`
-- And more...
+| Header | Protects against |
+|---|---|
+| `X-Powered-By: Express` (removed) | Telling attackers which framework and version you run |
+| `Content-Security-Policy` | Injected scripts in HTML pages |
+| `Strict-Transport-Security` | Downgrading HTTPS to HTTP |
+| `X-Content-Type-Options: nosniff` | The browser guessing a different file type |
 
-</div>
+One line, no downside for an API. Use it in your final project.
 
 ---
 
-## 📊 morgan - HTTP Request Logger
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Log Every Request
-
-morgan logs HTTP requests automatically.
-
-🔗 **Docs:** [github.com/expressjs/morgan](https://github.com/expressjs/morgan)
-
-### Installation
+## `morgan`
 
 ```bash
 npm i morgan
 ```
 
-### Usage
-
 ```javascript
-const express = require('express');
 const morgan = require('morgan');
-const app = express();
-
-// Use 'tiny' format
 app.use(morgan('tiny'));
-
-app.get('/api/courses', (req, res) => {
-    res.send([1, 2, 3]);
-});
-
-app.listen(3000);
 ```
 
-</div>
+```
+GET /api/genres 200 87 - 2.301 ms
+POST /api/genres 400 41 - 0.912 ms
+```
+
+method, URL, status, size, time: one line per request.
+
+| Format | Output |
+|---|---|
+| `tiny` | The minimum, as above |
+| `dev` | Like `tiny`, with colours per status code |
+| `combined` | Standard Apache format, with IP address and browser: for production log files |
 
 ---
 
-## 🎨 morgan Output Formats
+## Logging costs something
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Available Formats
+Every log line is work and disk space. On a busy server, you log differently than on your laptop:
 
 ```javascript
-// Minimal output
-app.use(morgan('tiny'));
-
-// Standard Apache combined log output
-app.use(morgan('combined'));
-
-// Detailed
-app.use(morgan('dev'));
-
-// Common format
-app.use(morgan('common'));
+if (app.get('env') === 'development') {
+  app.use(morgan('tiny'));
+  console.log('Morgan enabled...');
+}
 ```
 
-### Example Output (tiny)
-
-```bash
-[nodemon] starting `node index.js`
-Listening on port 3000...
-GET /api/courses 200 79 - 2.059 ms
-```
-
-**Format:** `METHOD URL STATUS SIZE - TIME`
-
-</div>
+`app.get('env')` returns `process.env.NODE_ENV`, or `'development'` when it isn't set. The next page is about exactly that. Lab 05 asks for morgan in development only (R3).
 
 ---
 
-## 🔧 Complete Example with Third-party Middleware
+## Check yourself
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### index.js
-
-```javascript
-const express = require('express');
-const helmet = require('helmet');
-const morgan = require('morgan');
-const app = express();
-
-// Built-in middleware
-app.use(express.json());
-
-// Third-party middleware
-app.use(helmet());  // Security
-app.use(morgan('tiny'));  // Logging
-
-// Routes
-app.get('/api/courses', (req, res) => {
-    res.send([
-        { id: 1, name: 'course1' },
-        { id: 2, name: 'course2' }
-    ]);
-});
-
-app.listen(3000, () => {
-    console.log('Listening on port 3000...');
-});
-```
-
-</div>
+1. Why does removing `X-Powered-By` make your API a bit safer, even though it doesn't fix any bug?
+2. You start the app with `NODE_ENV=production npm start`. Does morgan log? And with plain `npm start`?
 
 ---
 
-## 💡 Best Practices
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #1a1a1a;">
-
-### Third-party Middleware Guidelines
-
-✅ **DO:** Use helmet for production apps  
-✅ **DO:** Use logging in development  
-✅ **DO:** Read documentation before using  
-✅ **DO:** Check package popularity and maintenance  
-✅ **DO:** Update packages regularly
-
-❌ **DON'T:** Install middleware you don't need  
-❌ **DON'T:** Use unmaintained packages  
-❌ **DON'T:** Ignore performance impact  
-❌ **DON'T:** Skip security middleware
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 5 Home](./README.md)
-
-[← Previous: Built-in Middleware](./02-builtin-middleware.md) | [Next: Environments & Config →](./04-environments-config.md)
-
-</div>
+[← Built-in middleware](./02-builtin-middleware.md) · [Chapter 5](./README.md) · [Next: Environments & config →](./04-environments-config.md)

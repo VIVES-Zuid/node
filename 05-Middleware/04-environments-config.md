@@ -1,352 +1,133 @@
-# 🌍 Environments & Configuration
-
-## 🎯 Managing Different Environments
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Development, Test, Production
-
-Configure your app for different environments
-
-</div>
+# Environments & Configuration
 
 ---
 
-## 🌐 What are Environments?
+## One app, several environments
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+| Environment | Where | Example differences |
+|---|---|---|
+| **development** | Your laptop | Verbose logging, local database, stack traces in errors |
+| **test** | `npm test`, the autograder | A separate test database that gets wiped |
+| **production** | The server | Real database, minimal logging, no internal details in errors |
 
-### Three Main Environments
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e8f5e9;">
-<th style="padding: 15px;">Environment</th>
-<th style="padding: 15px;">Purpose</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Development</strong></td>
-<td style="padding: 15px;">Local machine, debugging enabled</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>Test</strong></td>
-<td style="padding: 15px;">Running automated tests</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Production</strong></td>
-<td style="padding: 15px;">Live server, optimized for performance</td>
-</tr>
-</table>
-
-### Why Different Environments?
-
-- Different database connections
-- Enable/disable logging
-- Debug vs optimized builds
-- Different API keys
-
-</div>
+The code is the same everywhere. What changes is **configuration**: database URL, log level, secrets. The environment variable `NODE_ENV` says which one you're in.
 
 ---
 
-## 🔍 process.env.NODE_ENV
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Checking the Environment
+## Setting `NODE_ENV`
 
 ```javascript
-console.log(`NODE_ENV: ${process.env.NODE_ENV}`);
-console.log(`app.get('env'): ${app.get('env')}`);
+console.log(`NODE_ENV: ${process.env.NODE_ENV}`);   // undefined when not set
+console.log(`app: ${app.get('env')}`);              // 'development' when not set
 ```
 
-**Output (default):**
-```
-NODE_ENV: undefined
-app.get('env'): development
-```
+| Shell | Command |
+|---|---|
+| macOS / Linux | `NODE_ENV=production npm start` |
+| PowerShell | `$env:NODE_ENV="production"; npm start` |
+| Windows CMD | `set NODE_ENV=production`, then `npm start` |
 
-### Key Difference
-
-- `process.env.NODE_ENV` - Can be undefined
-- `app.get('env')` - Defaults to 'development'
-
-</div>
+On a hosting platform you set it in the dashboard (chapter 13). Lab 13 asks for `NODE_ENV=production`.
 
 ---
 
-## ⚙️ Setting NODE_ENV
+## The `config` package
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Different Platforms
-
-**Mac/Linux:**
-```bash
-export NODE_ENV=production
-nodemon index.js
-```
-
-**Windows CMD:**
-```cmd
-set NODE_ENV=production
-nodemon index.js
-```
-
-**Windows PowerShell:**
-```powershell
-$Env:NODE_ENV = "production"
-nodemon index.js
-```
-
-**Output:**
-```
-NODE_ENV: production
-app.get('env'): production
-```
-
-</div>
-
----
-
-## 📊 Environment-Dependent Logging
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Only Log in Development
-
-```javascript
-const express = require('express');
-const morgan = require('morgan');
-const app = express();
-
-// Only use morgan in development
-if (app.get('env') === 'development') {
-    app.use(morgan('tiny'));
-    console.log('Morgan enabled...');
-}
-
-app.get('/', (req, res) => {
-    res.send('Hello');
-});
-
-app.listen(3000);
-```
-
-**Development:**
-```
-Morgan enabled...
-Listening on port 3000...
-GET / 200 - 2.059 ms
-```
-
-**Production:**
-```
-Listening on port 3000...
-(no morgan logs)
-```
-
-</div>
-
----
-
-## ⚙️ Configuration Management with config
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### The config Package
-
-Most popular: **rc**  
-More user-friendly: **config**
-
-### Installation
+Instead of `if (env === 'production') ... else ...` everywhere, put settings in files per environment:
 
 ```bash
 npm i config
 ```
 
-### Directory Structure
-
 ```
-project/
-├── config/
-│   ├── default.json
-│   ├── development.json
-│   └── production.json
-├── index.js
-└── package.json
+config/
+├── default.json                       settings for every environment
+├── development.json                   overrides when NODE_ENV=development
+├── production.json                    overrides when NODE_ENV=production
+└── custom-environment-variables.json  settings that come from environment variables
 ```
 
-</div>
-
----
-
-## 📄 Configuration Files
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### config/default.json
+`config/default.json`:
 
 ```json
-{
-  "name": "My Express App"
-}
+{ "name": "Vivesbib", "db": { "version": "default" } }
 ```
 
-### config/development.json
+`config/development.json`:
 
 ```json
-{
-  "name": "My Express App - Development",
-  "mail": {
-    "host": "dev-mail-server"
-  }
-}
+{ "name": "Vivesbib (dev)", "db": { "version": "development" } }
 ```
-
-### config/production.json
-
-```json
-{
-  "name": "My Express App - Production",
-  "mail": {
-    "host": "prod-mail-server"
-  }
-}
-```
-
-</div>
-
----
-
-## 🔧 Using config in Your App
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### index.js
 
 ```javascript
 const config = require('config');
 
-console.log('Application Name:', config.get('name'));
-console.log('Mail Host:', config.get('mail.host'));
+config.get('name');         // 'Vivesbib (dev)' in development, 'Vivesbib' otherwise
+config.get('db.version');   // 'development'
 ```
 
-**Development:**
-```bash
-Application Name: My Express App - Development
-Mail Host: dev-mail-server
-```
-
-**Production (export NODE_ENV=production):**
-```bash
-Application Name: My Express App - Production
-Mail Host: prod-mail-server
-```
-
-### How It Works
-
-1. Loads `default.json`
-2. Loads environment-specific file
-3. Merges them (environment overrides default)
-
-</div>
+`config` loads `default.json` and **merges** the file of the current environment on top of it.
 
 ---
 
-## 🔐 Storing Secrets Securely
+## Secrets never go in a file in Git
 
-<div style="background-color: #ffebee; padding: 25px; border-radius: 10px; border-left: 5px solid #f44336; color: #1a1a1a;">
+A password in `config/production.json` ends up on GitHub, in every clone and in the Git history forever. Even after you delete it, it's still in old commits.
 
-### ⚠️ NEVER Store Passwords in Config Files!
+Secrets come from **environment variables**. `config` can map them:
 
-**❌ Bad Practice:**
-```json
-{
-  "mail": {
-    "password": "supersecret123"
-  }
-}
-```
-
-Config files get committed to git!
-
-### ✅ Use Environment Variables
-
-```bash
-export app_password=1234
-```
-
-</div>
-
----
-
-## 🔒 custom-environment-variables.json
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Map Environment Variables
-
-**config/custom-environment-variables.json:**
+`config/custom-environment-variables.json`:
 
 ```json
-{
-  "mail": {
-    "password": "app_password"
-  }
-}
+{ "db": { "password": "vivesbib_db_password" } }
 ```
 
-**Set environment variable:**
 ```bash
-export app_password=1234
+export vivesbib_db_password=s3cret      # PowerShell: $env:vivesbib_db_password="s3cret"
+npm start
 ```
 
-**Access in code:**
 ```javascript
-const config = require('config');
-console.log('Password:', config.get('mail.password'));
+config.get('db.password');   // 's3cret': read from the environment variable
 ```
 
-**Output:**
-```
-Password: 1234
-```
-
-### Security Benefits
-
-✅ Passwords not in code  
-✅ Not committed to git  
-✅ Different per environment
-
-</div>
+The file in Git contains only the **name** of the variable, never the value. The prefix `vivesbib_` avoids clashes with other apps on the same machine.
 
 ---
 
-## 💡 Best Practices
+## A `.env` file for your own laptop
 
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #1a1a1a;">
+Typing `export ...` in every new terminal gets old. Put your local values in a `.env` file:
 
-### Configuration Guidelines
+```
+# .env: never commit this file
+vivesbib_db_password=s3cret
+vivesbib_jwtPrivateKey=a-long-random-string
+```
 
-✅ **DO:** Use environment variables for secrets  
-✅ **DO:** Use config package for settings  
-✅ **DO:** Have separate configs per environment  
-✅ **DO:** Set NODE_ENV in production  
-✅ **DO:** Add config files to .gitignore if they contain secrets
+Node.js (v20.6 and later) can load it itself:
 
-❌ **DON'T:** Commit passwords to git  
-❌ **DON'T:** Hardcode environment-specific values  
-❌ **DON'T:** Use same config for all environments  
-❌ **DON'T:** Expose secrets in error messages
+```json
+"scripts": {
+  "dev": "node --watch --env-file=.env src/server.js"
+}
+```
 
-</div>
+| File | In Git? | Contains |
+|---|---|---|
+| `.env` | **No**: in `.gitignore` | Your real local values |
+| `.env.example` | Yes | The variable **names**, with fake values, so others know what to set |
+
+You'll also see the package `dotenv` (`require('dotenv').config()`) in many projects: it does the same. Your final project template has a `.env.example` (P11; committing secrets costs 2 points, H4).
 
 ---
 
-<div style="text-align: center; padding: 20px; color: #666;">
+## Check yourself
 
-[🏠 Course Home](../README.md) | [📘 Chapter 5 Home](./README.md)
+1. Where does `config.get('db.password')` get its value from, and why is that safe to commit?
+2. You accidentally committed `.env` with a real password, then deleted it in the next commit. Is the password safe? What should you do?
+3. `config.get('name')` returns `'Vivesbib'` while you expected the development value. What's the likely cause?
 
-[← Previous: Third-party Middleware](./03-third-party-middleware.md) | [Next: Templating & Structure →](./05-templating-structure.md)
+---
 
-</div>
+[← Third-party middleware](./03-third-party-middleware.md) · [Chapter 5](./README.md) · [Next: Templating & structure →](./05-templating-structure.md)

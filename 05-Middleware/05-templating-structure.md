@@ -1,375 +1,142 @@
-# 🎨 Templating & Project Structure
-
-## 🎯 Organizing Express Applications
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Clean Architecture
-
-Pug templating and modular structure
-
-</div>
+# Routers & Project Structure
 
 ---
 
-## 🎨 Templating Engines
+## One file doesn't scale
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+After chapter 4, `app.js` contains everything: setup, middleware, validation and all routes. With five resources and twenty endpoints, that's hundreds of lines in which you can't find anything back, and where everyone in a team edits the same file.
 
-### Why Templating?
-
-Currently, our endpoints only return JSON. Sometimes we need to return **dynamic HTML**.
-
-### Popular Templating Engines
-
-- **Pug** (formerly Jade) - Clean, whitespace-sensitive
-- **EJS** - Embedded JavaScript
-- **Handlebars** - Mustache-like syntax
-- **Nunjucks** - Jinja2-inspired
-
-Each has different syntax!
-
-</div>
+The solution: one file per resource, using `express.Router()`.
 
 ---
 
-## 🐶 Pug Template Engine
+## A router
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+`src/routes/genres.js`:
 
-### Installation
+```javascript
+const express = require('express');
+const router = express.Router();
+
+const genres = [ /* ... */ ];
+
+router.get('/', (req, res) => {             // GET /api/genres
+  res.send(genres);
+});
+
+router.get('/:id', (req, res) => {          // GET /api/genres/:id
+  // ...
+});
+
+router.post('/', (req, res) => {            // POST /api/genres
+  // ...
+});
+
+module.exports = router;
+```
+
+A router is a mini-app: it has `get`, `post`, `use`... but doesn't listen on a port. The paths are **relative**: `/` here, not `/api/genres`.
+
+---
+
+## Mounting routers
+
+`src/app.js`:
+
+```javascript
+const express = require('express');
+const genres = require('./routes/genres');
+const home = require('./routes/home');
+
+const app = express();
+app.use(express.json());
+
+app.use('/api/genres', genres);
+app.use('/', home);
+
+module.exports = app;
+```
+
+| Request | Router | Path inside the router |
+|---|---|---|
+| `GET /api/genres` | genres | `/` |
+| `GET /api/genres/3` | genres | `/:id` |
+| `GET /` | home | `/` |
+
+The prefix is written **once**, in `app.js`. Renaming `/api/genres` to `/api/v2/genres` is a one-line change.
+
+---
+
+## A project layout
+
+```
+project/
+├── config/                 settings per environment (page 4)
+├── public/                 static files
+├── src/
+│   ├── app.js              builds the app: middleware + routers
+│   ├── server.js           starts it: app.listen
+│   ├── middleware/
+│   │   ├── logger.js
+│   │   └── validate.js
+│   ├── routes/
+│   │   ├── genres.js
+│   │   └── home.js
+│   └── models/             chapter 7
+├── test/
+├── views/                  templates
+├── requests.http
+├── .env.example
+└── package.json
+```
+
+This is the layout of the labs from now on, and the one your final project is expected to have (P11). Where would you look for "which middleware runs on every request"? `app.js`. For "how does creating a genre work"? `routes/genres.js`.
+
+---
+
+## Templating with Pug
+
+An API answers JSON. Sometimes you want a simple HTML page, for example a homepage that explains the API. A **template engine** fills in an HTML template with data.
 
 ```bash
 npm i pug
 ```
 
-### Setup in index.js
-
 ```javascript
-const express = require('express');
-const app = express();
-
-// Set view engine
-app.set('view engine', 'pug');
-
-// Optional: Set views directory (default is 'views')
-app.set('views', './views');
+app.set('view engine', 'pug');                          // Express loads pug itself
+app.set('views', path.join(__dirname, '..', 'views'));
 ```
 
-**Note:** Express loads Pug internally - no `require()` needed!
-
-</div>
-
----
-
-## 📁 Directory Structure for Views
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Create views Folder
-
-```
-project/
-├── views/
-│   └── index.pug
-├── index.js
-└── package.json
-```
-
-By default, Express looks for templates in the `views/` folder.
-
-### Custom Views Path
-
-```javascript
-app.set('views', './my-templates');
-```
-
-</div>
-
----
-
-## 📝 Pug Syntax
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### views/index.pug
+`views/index.pug`:
 
 ```pug
 html
   head
     title= title
   body
-    h1= message
+    h2= message
 ```
-
-**Key Points:**
-- Whitespace-sensitive (indentation matters!)
-- No closing tags
-- Variables with `=`
-
-### Rendering the Template
 
 ```javascript
-app.get('/', (req, res) => {
-    res.render('index', { 
-        title: 'My Express App',
-        message: 'Hello'
-    });
-});
-```
-
-</div>
-
----
-
-## �� Pug Output
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Browser Output
-
-Visit `http://localhost:3000/`
-
-**Generated HTML:**
-```html
-<html>
-  <head>
-    <title>My Express App</title>
-  </head>
-  <body>
-    <h1>Hello</h1>
-  </body>
-</html>
-```
-
-**Browser shows:**
-```
-Hello
-```
-
-</div>
-
----
-
-## 📂 Project Structure
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Current Problem
-
-As apps grow, `index.js` gets huge!
-
-**Issues:**
-- All routes in one file
-- Hard to maintain
-- Difficult to test
-- No separation of concerns
-
-### Solution: Modular Structure
-
-Organize code into logical folders:
-- **routes/** - Route handlers
-- **middleware/** - Custom middleware
-- **models/** - Data models
-- **config/** - Configuration
-- **public/** - Static files
-- **views/** - Templates
-
-</div>
-
----
-
-## 🛣️ Separating Routes
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Create routes/courses.js
-
-```javascript
-const express = require('express');
-const router = express.Router();
-
-const courses = [
-    { id: 1, name: 'course1' },
-    { id: 2, name: 'course2' },
-    { id: 3, name: 'course3' }
-];
-
-// Notice: '/' not '/api/courses'
 router.get('/', (req, res) => {
-    res.send(courses);
+  res.render('index', { title: config.get('name'), message: 'Welcome to Vivesbib' });
 });
-
-router.post('/', (req, res) => {
-    // ... create course logic
-});
-
-router.get('/:id', (req, res) => {
-    // ... get course by id logic
-});
-
-module.exports = router;
 ```
 
-</div>
+Pug uses indentation instead of closing tags; `=` inserts a value. Other engines (EJS, Handlebars) do the same with a different syntax. In a pure API you rarely need this, but lab 05 asks for one page (R6).
 
 ---
 
-## 🔗 Connecting Routes in index.js
+## In-class exercise
 
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+15 minutes. Start from your chapter 4 courses API (or the lab 04 starter).
 
-### Import and Mount Routes
+1. Move all course routes to `src/routes/courses.js` with `express.Router()`, mounted on `/api/courses`.
+2. Write `src/middleware/requestTimer.js`: it logs `GET /api/courses took 3 ms` for every request.
+   Hint: remember `Date.now()` before `next()`, and log in `res.on('finish', () => { ... })`.
+3. Replace the Joi lines in `POST` and `PUT` with the `validate(schema)` middleware from page 1.
 
-```javascript
-const express = require('express');
-const courses = require('./routes/courses');
-const home = require('./routes/home');
-
-const app = express();
-
-app.use(express.json());
-
-// Mount routers
-app.use('/api/courses', courses);
-app.use('/', home);
-
-app.listen(3000);
-```
-
-### How It Works
-
-- All `/api/courses/*` routes → courses router
-- Root `/` routes → home router
-- Router paths are relative to mount point
-
-</div>
-
----
-
-## 📄 routes/home.js
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Home Route
-
-```javascript
-const express = require('express');
-const router = express.Router();
-
-router.get('/', (req, res) => {
-    res.render('index', { 
-        title: 'My Express App',
-        message: 'Hello'
-    });
-});
-
-module.exports = router;
-```
-
-Clean separation of concerns!
-
-</div>
-
----
-
-## 📁 Complete Project Structure
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Organized Express App
-
-```
-project/
-├── config/
-│   ├── default.json
-│   ├── development.json
-│   └── production.json
-├── middleware/
-│   └── logger.js
-├── public/
-│   ├── css/
-│   ├── js/
-│   └── images/
-├── routes/
-│   ├── courses.js
-│   └── home.js
-├── views/
-│   └── index.pug
-├── index.js
-├── package.json
-└── .gitignore
-```
-
-</div>
-
----
-
-## 🔧 Moving Middleware
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### middleware/logger.js
-
-```javascript
-function log(req, res, next) {
-    console.log('Logging...');
-    next();
-}
-
-module.exports = log;
-```
-
-### Import in index.js
-
-```javascript
-const logger = require('./middleware/logger');
-
-app.use(logger);
-```
-
-</div>
-
----
-
-## 💡 Best Practices
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #1a1a1a;">
-
-### Project Structure Guidelines
-
-✅ **DO:** Separate routes into modules  
-✅ **DO:** Group related routes together  
-✅ **DO:** Use descriptive folder names  
-✅ **DO:** Keep index.js clean and minimal  
-✅ **DO:** Follow consistent naming conventions
-
-❌ **DON'T:** Put everything in index.js  
-❌ **DON'T:** Mix concerns in one file  
-❌ **DON'T:** Create too deep folder structures  
-❌ **DON'T:** Forget to export routers
-
-</div>
-
----
-
-## 🎯 Chapter 5 Complete!
-
-<div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### What You've Learned
-
-✅ Middleware concepts and pipeline  
-✅ Built-in middleware (json, urlencoded, static)  
-✅ Third-party middleware (helmet, morgan)  
-✅ Environment management  
-✅ Configuration with config package  
-✅ Pug templating engine  
-✅ Modular project structure
-
-**Next:** Learn about Asynchronous JavaScript!
-
-</div>
+Check with your `.http` file that every request still gives the same answer as before.
 
 ---
 
@@ -408,13 +175,14 @@ node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
 **Feedback:** after a few minutes the **Releases** page of your repository shows your score and a PASS/FAIL line per requirement with the reason for each failure. Your teacher can add comments in the **Feedback** pull request.
 <!-- /lab -->
 
+---
+
+## Check yourself
+
+1. In `routes/genres.js`, why is the path `'/:id'` and not `'/api/genres/:id'`?
+2. You mount the genres router on `/api/genre` (no *s*). Which file do you change, and what happens to the tests?
+3. Why does `server.js` stay a separate file, even now that `app.js` is small?
 
 ---
 
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 5 Home](./README.md)
-
-[← Previous: Environments & Config](./04-environments-config.md) | [Next Chapter: Async JS →](../06-Async-JS/README.md)
-
-</div>
+[← Environments & config](./04-environments-config.md) · [Chapter 5](./README.md) · [Next chapter: Asynchronous JavaScript →](../06-Async-JS/README.md)

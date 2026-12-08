@@ -73,7 +73,7 @@ The middleware pipeline, built-in and third-party middleware, environments, conf
 - [02 - Built-in Middleware](./05-Middleware/02-builtin-middleware.md)
 - [03 - Third-party Middleware](./05-Middleware/03-third-party-middleware.md)
 - [04 - Environments & Config](./05-Middleware/04-environments-config.md)
-- [05 - Templating & Structure](./05-Middleware/05-templating-structure.md)
+- [05 - Routers & Project Structure](./05-Middleware/05-templating-structure.md)
 
 ### [6. Asynchronous JavaScript](./06-Async-JS/README.md)
 

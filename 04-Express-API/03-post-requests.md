@@ -61,7 +61,7 @@ Response: `201 Created`
 { "id": 4, "name": "new course" }
 ```
 
-The blank line between the headers and the body is required. Forget `Content-Type: application/json`, and `express.json()` ignores the body.
+The blank line between the headers and the body is required. Forget `Content-Type: application/json`, and `express.json()` ignores the body: `req.body` is `undefined`.
 
 Prefer Postman? *Body → raw → JSON* does the same.
 
@@ -202,6 +202,7 @@ Your final project validates **all** input: body, params and query (P5).
 2. A client sends `{ "name": "Node", "price": 10 }`. What happens with the schema above, and how would you allow `price`?
 3. You moved `app.use(express.json())` below your routes. What happens on `POST /api/courses`?
 4. Why does a `POST` deserve `201` but a `PUT` only `200`?
+5. Send the `POST` without the `Content-Type` header. Joi doesn't complain, but the server answers 500. Why? (Hint: what does Joi say about `undefined`?) Chapter 5 shows a fix.
 
 ---
 
