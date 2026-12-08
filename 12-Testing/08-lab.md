@@ -23,7 +23,7 @@ test/
 | `GET /todos` | 200, array | |
 | `POST /todos` | **201**, the todo | 400 without a title |
 | `GET /todos/:id` | 200 | 404 |
-| `PUT /todos/:id` | 200 | 404 |
+| `PUT /todos/:id` | 200 | 404, 400 with an empty title |
 | `DELETE /todos/:id` | **204**, no body | 404 |
 | `POST /todos/:id/complete` | 200 | 404 |
 
@@ -64,8 +64,8 @@ The README in your repository explains every requirement in detail.
 
 ```bash
 npm install
-npm test                                                      # all requirements
-node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
+npm test                 # your own tests (R1)
+npm run test:coverage    # line coverage of src/ (R2); R3-R5 are checked by the autograder
 ```
 
 **Submit:** commit your work, then run `npm run submit`. You can submit as often as you like; the latest submission counts.
@@ -82,7 +82,6 @@ node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
 - Check status codes **exactly**: `201` and `204`, not "something in the 200s".
 - After a `PUT` or `DELETE`, also check the result: `GET` the todo again.
 - Run `npm run test:coverage` and read the *uncovered lines*: each one is a test you haven't written yet.
-- Notice: `PUT` with an empty title answers **404**, not 400. Test what the code does now; in your own project, you'd fix it (and that test would then change).
 
 ---
 

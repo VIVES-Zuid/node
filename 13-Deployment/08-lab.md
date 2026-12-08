@@ -40,8 +40,8 @@ The README in your repository explains every requirement in detail.
 
 ```bash
 npm install
-npm test                                                      # all requirements
-node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
+npm test                                                      # all requirements; R3 and R4 call your deployed app
+node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # only R1, no deployment needed
 ```
 
 **Submit:** commit your work, then run `npm run submit`. You can submit as often as you like; the latest submission counts.
