@@ -1,184 +1,138 @@
-# 🖥️ Deploying on a Linux VM
+# Deploying on a Linux VM
 
-## Chapter 13: Own Server on the Cloud
-
----
-
-## ☁️ Cloud Providers with Free VMs
-
-| Provider | Free VM | RAM | Notes |
-|----------|---------|-----|-------|
-| **Oracle Cloud** | 2 VMs **always free** | 1 GB each | Best free tier, ARM |
-| **Google Cloud** | e2-micro (1 region) | 0.6 GB | 30 GB disk |
-| **Azure** | B1s (12 months) | 1 GB | Student credits available |
-| **AWS** | t2.micro (12 months) | 1 GB | 750 hours/month |
-
-> 💡 **Recommendation for students**: Oracle Cloud Always Free — no expiry, no credit card tricks.
+Track B: your own server. More work than Render, but you see every layer.
 
 ---
 
-## 🚀 Step 1: Create Your VM
+## Getting a VM
 
-### Oracle Cloud (Always Free)
+| Provider | Free option | Notes |
+|---|---|---|
+| Oracle Cloud | *Always Free* VMs | No time limit; needs a credit card to sign up |
+| Azure | Azure for Students credit | Sign up with your VIVES account, no credit card |
+| Google Cloud | A small *free tier* VM | One region, little memory |
+| AWS | Free tier for new accounts | Limited period |
 
-1. Mail your lecturer for an Academy invite. Do not sign up on your own because you'll need a credit card for it. 
-2. Go to https://cloud.oracle.com and then **Compute → Instances → Create Instance**
-3. Choose **Ubuntu 22.04 or 24.04** (Canonical)
-4. Shape: **VM.Standard.A1.Flex** (ARM, always free)
-5. Add your **SSH public key**
-6. Click **Create**
+Free offers change often: check the current terms before you sign up. Choose **Ubuntu** (LTS) as the operating system; the commands below assume it.
 
-### Get your SSH key (if you don't have one)
+---
+
+## SSH: a key, then a connection
+
+Create a key pair once, on your laptop (macOS, Linux and Windows PowerShell):
 
 ```bash
-ssh-keygen -t ed25519 -C "your@email.com"
-cat ~/.ssh/id_ed25519.pub   # copy this to Oracle
+ssh-keygen -t ed25519
+cat ~/.ssh/id_ed25519.pub        # the public key: paste this when creating the VM
 ```
 
-⚠️ Note: ssh-keygen also works on windows but not cat. You'll have to open the key in notepad to read out the content. 
+The **public** key goes to the server; the **private** key (`id_ed25519`, without `.pub`) never leaves your laptop.
 
-```cmd
-REM Windows cmd
-
-REM to copy the contents of your key. 
-type %USERPROFILE%\.ssh\id_ed25519.pub
-REM to directly copy the contents to the clipboard.
-type %USERPROFILE%\.ssh\id_rsa.pub | clip
-```
-
-```powershell
-# Windows Powershell
-
-# Display
-cat ~/.ssh/id_rsa.pub
-
-# Copy to clipboard
-Get-Content ~/.ssh/id_rsa.pub | Set-Clipboard
+```bash
+ssh ubuntu@<VM-IP>                # Oracle and Azure Ubuntu images use 'ubuntu' or the name you chose
 ```
 
 ---
 
-## 🔌 Step 2: Connect via SSH
+## Node.js and your code
+
+On the server:
 
 ```bash
-# Oracle Cloud uses 'ubuntu' as the default user
-ssh ubuntu@<YOUR_VM_IP>
-
-# GCP uses your Google username
-ssh <your-username>@<VM_IP>
-
-# Or use the cloud shell in the browser
-```
-
----
-
-## 📦 Step 3: Install Node.js (via nvm)
-
-```bash
-# Install nvm (Node Version Manager)
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
-
-# Reload shell
+# Node.js via nvm (chapter 1)
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 source ~/.bashrc
-
-# Install Node.js LTS
 nvm install --lts
-nvm use --lts
-
-# Verify
 node --version
-npm --version
+
+# your code
+git clone https://github.com/<you>/<your-repo>.git vivesbib
+cd vivesbib
+npm ci --omit=dev
 ```
 
-> **Why nvm?** Easy to upgrade Node.js versions, no `sudo` needed for npm.
+A private repository needs authentication: create a *deploy key* (an SSH key on the server, added to the repository on GitHub with read-only access), or use a personal access token.
 
----
-
-## 📁 Step 4: Deploy Your Code
-
-### Option A: Clone from GitHub
+Updating later:
 
 ```bash
-git clone https://github.com/your-username/your-api.git
-cd your-api
-npm install
-```
-
-⚠️ If your github repository is private you will have to create ssh keys on the server too and copy the public key to your Github Account. 
-Also see "Get your SSH key (if you don't have one)" here above and https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account 
-
-### Option B: Copy files with `scp`
-
-```bash
-# From your local machine
-scp -r ./my-api ubuntu@<VM_IP>:/home/ubuntu/
+git pull && npm ci --omit=dev
 ```
 
 ---
 
-## ⚙️ Step 5: Configure Environment Variables
+## Environment variables
+
+On the server, create `.env` in the project folder (it's in `.gitignore`, so it only exists here):
 
 ```bash
-# Create .env file on the server
 nano .env
 ```
 
-```bash
-PORT=3000
-MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/mydb
-JWT_SECRET=super_secret_production_key
+```
 NODE_ENV=production
+PORT=3000
+MONGODB_URI=mongodb+srv://vivesbib:<password>@cluster0.xxxxx.mongodb.net/vivesbib
+vivesbib_jwtPrivateKey=<a long random secret>
 ```
 
+Test it:
+
 ```bash
-# Test it runs
-npm start
-# Ctrl+C to stop
+node --env-file=.env src/server.js
 ```
+
+```
+Connected to MongoDB...
+Listening on port 3000...
+```
+
+`Ctrl+C` to stop. Next page: keep it running.
 
 ---
 
-## 🔥 Step 6: Open the Firewall
+## The firewall
 
-### Oracle Cloud — Ingress Rules
+Two firewalls can block your port:
 
-1. Go to **Networking → Virtual Cloud Networks**
-2. Click your VCN → **Security Lists**
-3. Add **Ingress Rule**:
-   - Source: `0.0.0.0/0`
-   - Port: `80, 443, 3000`
-
-### Ubuntu firewall (ufw - OPTIONAL)
+| Layer | Where | Open |
+|---|---|---|
+| Cloud network | Oracle: *VCN → Security List → Ingress Rules*; Azure: *Networking → Inbound port rules* | TCP 80 and 443 (and 3000 to test) from `0.0.0.0/0` |
+| The VM itself | `ufw`, or on Oracle's Ubuntu images `iptables` rules that block everything except SSH | The same ports |
 
 ```bash
-sudo ufw allow OpenSSH
-sudo ufw allow 3000
+sudo ufw allow OpenSSH        # first! otherwise you lock yourself out
+sudo ufw allow 80,443/tcp
 sudo ufw enable
 ```
 
----
-
-## 🌐 Step 7: Test Your API
+Then, from your laptop:
 
 ```bash
-# From your local machine
-curl http://<VM_IP>:3000/health
-
-# Or open in browser
-# http://<VM_IP>:3000
+curl http://<VM-IP>:3000/health
 ```
+
+`curl` hangs? A firewall. `Connection refused`? Nothing is listening: is the app running?
 
 ---
 
-## ⚠️ Problem: SSH Disconnect Kills Your Server
+## The problem
 
 ```bash
-# This dies when you close the terminal!
-node index.js
+node --env-file=.env src/server.js
 ```
 
-> **Next**: PM2 and Nginx solve this problem permanently.
+Close the SSH window, and the app stops with it. A crash, and it's gone. A reboot of the VM, and nobody starts it again.
+
+That's what a process manager solves: next page.
 
 ---
 
-[← Production Prep](./02-production-prep.md) | [🏠 Home](../README.md) | [Next: PM2 & Nginx →](./04-pm2-nginx.md)
+## Check yourself
+
+1. Which key do you paste into the cloud console when creating a VM, and which one do you never share?
+2. `curl http://<VM-IP>:3000/health` hangs, but on the VM itself `curl localhost:3000/health` works. Where do you look?
+
+---
+
+[← Production prep](./02-production-prep.md) · [Chapter 13](./01-introduction.md) · [Next: PM2 & Nginx →](./04-pm2-nginx.md)

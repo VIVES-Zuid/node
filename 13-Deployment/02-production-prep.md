@@ -1,151 +1,139 @@
-# 🔧 Preparing for Production
-
-## Chapter 13: Production-Ready Node.js
+# Production Prep
 
 ---
 
-## 🌱 Development vs Production
+## Configuration from the environment
+
+Everything that differs between your laptop and the server comes from **environment variables**. The Vivesbib API already does this:
+
+| Variable | Read in | Local | Production |
+|---|---|---|---|
+| `PORT` | `server.js` | Not set: `3000` | Set by the host |
+| `MONGODB_URI` | `server.js` | Not set: `mongodb://localhost/vivesbib` | Your Atlas connection string |
+| `vivesbib_jwtPrivateKey` | `config` (chapter 10) | `export` or `.env` | A long random secret |
+| `NODE_ENV` | Express, `config`, your error middleware | `development` | `production` |
 
 ```javascript
-// Development
-app.listen(3000, () => console.log('Dev server on port 3000'));
-
-// Production — read from environment
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server on port ${PORT}`));
+const uri = process.env.MONGODB_URI || 'mongodb://localhost/vivesbib';
+const port = process.env.PORT || 3000;
 ```
 
-> **Rule**: Never hardcode ports, URLs, passwords, or secrets.
+A hard-coded `app.listen(3000)` works on your laptop and fails on Render: the platform decides the port.
 
----
-
-## 🔐 Environment Variables
-
-### Development: `.env` file
+Generate a real secret instead of `mySecureKey`:
 
 ```bash
-PORT=3000
-MONGODB_URI=mongodb://localhost:27017/myapp
-JWT_SECRET=my_dev_secret
-NODE_ENV=development
-```
-
-### Production: set on the hosting platform
-
-```bash
-# Never commit .env to git!
-echo ".env" >> .gitignore
-```
-
-### Load with `dotenv`
-
-```javascript
-import 'dotenv/config';  // loads .env automatically
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
 ---
 
-## 📦 `package.json` Scripts
+## Never in Git
+
+```gitignore
+node_modules/
+.env
+```
+
+| Mistake | Consequence |
+|---|---|
+| `.env` committed | Your database password and JWT key are public: **change both**, deleting the file afterwards isn't enough, Git keeps history |
+| Connection string in `server.js` | The same, and it's harder to spot |
+| Secrets in `config/default.json` | The same: `config` files are in Git |
+
+Bots scan public GitHub repositories for secrets within minutes of a push.
+
+---
+
+## `NODE_ENV=production`
+
+| Changes | Where |
+|---|---|
+| `config` loads `config/production.json` | Chapter 5 |
+| `app.get('env') === 'development'` is false: morgan off | Chapter 5 |
+| 500 errors say `Something went wrong.`, no stack | Chapter 11 |
+| Express caches view templates | Pug |
+
+And install only what's needed to run:
+
+```bash
+npm ci --omit=dev       # exact versions from package-lock.json, no devDependencies
+```
+
+`package.json` needs a `start` script, and can state which Node.js version it needs:
 
 ```json
-{
-  "scripts": {
-    "start": "node index.js",
-    "dev": "node --watch index.js",
-    "test": "node --test"
-  }
-}
+"scripts": { "start": "node src/server.js" },
+"engines": { "node": ">=22" }
 ```
-
-- Hosting platforms run `npm start` by default
-- **Never** use `nodemon` or `--watch` in production
 
 ---
 
-## 🌍 NODE_ENV
+## A health check: `/health`
+
+Platforms and monitoring tools call a URL regularly to see whether your app is alive. Lab 13, R1:
 
 ```javascript
-const isProduction = process.env.NODE_ENV === 'production';
+// src/routes/health.js
+const express = require('express');
+const router = express.Router();
 
-// Hide stack traces from users in production
-app.use((err, req, res, next) => {
-  res.status(500).json({
-    message: err.message,
-    ...(isProduction ? {} : { stack: err.stack })
-  });
+router.get('/', (req, res) => {
+  res.send({ status: 'ok' });
+});
+
+module.exports = router;
+```
+
+```javascript
+// src/app.js: before notFound
+app.use('/health', require('./routes/health'));
+```
+
+No database query, no authentication: it must answer fast, also when nothing else works. (A more complete version also reports whether `mongoose.connection.readyState` is `1`, connected.)
+
+---
+
+## Graceful shutdown
+
+When you deploy a new version, the platform sends the old process the signal `SIGTERM`. Finish what's running, then stop:
+
+```javascript
+// src/server.js
+const server = app.listen(port, () => console.log(`Listening on port ${port}...`));
+
+process.on('SIGTERM', async () => {
+  console.log('SIGTERM received, shutting down...');
+  server.close();               // no new requests
+  await mongoose.disconnect();  // close the database connection
+  process.exit(0);
 });
 ```
 
-Set `NODE_ENV=production` on your hosting platform.
+Without it, requests in progress during a deploy are cut off. Nice to have, not required in lab 13.
 
 ---
 
-## 🛡️ Security Checklist
+## Checklist before deploying
 
-```javascript
-import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
-
-// Security headers
-app.use(helmet());
-
-// Rate limiting
-app.use(rateLimit({
-  windowMs: 15 * 60 * 1000,  // 15 minutes
-  max: 100
-}));
-
-// Don't leak server info
-app.disable('x-powered-by');  // helmet does this too
-```
-
-Install: `npm install helmet express-rate-limit`
+| | |
+|---|---|
+| `npm start` works locally, with `NODE_ENV=production` | |
+| `npm test` passes | |
+| The port comes from `process.env.PORT` | |
+| No secrets in the code or in Git; `.env` in `.gitignore` | |
+| `server.js` stops with a clear message when a variable is missing | |
+| `/health` answers `{ "status": "ok" }` | |
+| `helmet` is on (chapter 5) | |
 
 ---
 
-## ❤️ Health Check Endpoint
+## Check yourself
 
-```javascript
-app.get('/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    uptime: process.uptime(),
-    timestamp: new Date().toISOString()
-  });
-});
-```
-
-> Hosting platforms use this to check if your app is alive.
+1. Your app works locally but Render says "no open ports detected". What's the most likely cause?
+2. Why should `/health` not query the database or require a token?
+3. You committed `.env` yesterday and removed it today. Are your secrets safe?
 
 ---
 
-## 🛑 Graceful Shutdown
-
-```javascript
-const server = app.listen(PORT);
-
-process.on('SIGTERM', () => {
-  server.close(() => {
-    mongoose.connection.close();
-    process.exit(0);
-  });
-});
-```
-
-> `SIGTERM` is sent when the container/VM stops. This lets your app finish in-flight requests before exiting.
-
----
-
-## ✅ Pre-Deploy Checklist
-
-- [ ] All secrets in environment variables
-- [ ] `.env` added to `.gitignore`
-- [ ] `NODE_ENV=production` configured
-- [ ] `npm start` works without errors
-- [ ] `helmet` installed
-- [ ] MongoDB URI points to cloud DB (MongoDB Atlas)
-- [ ] `/health` endpoint exists
-
----
-
-[← Introduction](./01-introduction.md) | [🏠 Home](../README.md) | [Next: Linux VM →](./03-linux-vm.md)
+[← Introduction](./01-introduction.md) · [Chapter 13](./01-introduction.md) · [Next: Linux VM →](./03-linux-vm.md)

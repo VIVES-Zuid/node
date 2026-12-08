@@ -1,252 +1,125 @@
-# ⚙️ PM2 & Nginx
-
-## Chapter 13: Keeping Your Server Alive
+# PM2 & Nginx
 
 ---
 
-## 😱 The SSH Termination Problem
+## Keeping the app running
 
-When you close your SSH session, the terminal process dies — and takes your Node.js server with it.
-
-```mermaid
-sequenceDiagram
-    participant You
-    participant SSH Session
-    participant Node Process
-
-    You->>SSH Session: ssh ubuntu@server
-    SSH Session->>Node Process: node index.js (starts)
-    You->>SSH Session: exit (close terminal)
-    SSH Session->>Node Process: SIGHUP (kill signal)
-    Node Process-->>You: ❌ API is down
-```
-
----
-
-## 🩹 Quick Fix: `nohup` (Not Recommended)
+| Tool | Survives closing SSH | Restarts after a crash | Starts after a reboot |
+|---|---|---|---|
+| `node src/server.js` | No | No | No |
+| `nohup`, `screen`, `tmux` | Yes | No | No |
+| **PM2** | Yes | Yes | Yes |
 
 ```bash
-# Redirect output, run in background, ignore hangup
-nohup node index.js > output.log 2>&1 &
-
-# Check if it's running
-ps aux | grep node
-
-# Kill it
-kill <PID>
-```
-
-> Works, but no auto-restart on crash. Use PM2 instead.
-
----
-
-## 🖥️ Quick Fix: `screen` / `tmux`
-
-```bash
-# Start a detached screen session
-screen -S myapi
-
-# Inside screen: run your app
-npm start
-
-# Detach from screen (app keeps running!)
-# Press: Ctrl+A then D
-
-# Reattach later
-screen -r myapi
-```
-
-```bash
-# tmux alternative
-tmux new -s myapi
-npm start
-# Detach: Ctrl+B then D
-tmux attach -t myapi
-```
-
-> Good for quick debugging, but PM2 is better for production.
-
----
-
-## 🚀 PM2: The Production Process Manager
-
-PM2 keeps Node.js apps running forever, restarts on crash, and survives reboots.
-
-```bash
-# Install PM2 globally
 npm install -g pm2
-
-# Start your app
-pm2 start index.js --name "my-api"
-
-# View running apps
-pm2 list
-
-# View logs
-pm2 logs my-api
-
-# Restart / Stop / Delete
-pm2 restart my-api
-pm2 stop my-api
-pm2 delete my-api
 ```
 
 ---
 
-## 🔄 PM2: Auto-Restart on Reboot
+## PM2
+
+`ecosystem.config.js` in the project folder, on the server only (add it to `.gitignore`: it contains secrets):
+
+```javascript
+module.exports = {
+  apps: [{
+    name: 'vivesbib',
+    script: 'src/server.js',
+    env: {
+      NODE_ENV: 'production',
+      PORT: 3000,
+      MONGODB_URI: 'mongodb+srv://...',
+      vivesbib_jwtPrivateKey: '...'
+    }
+  }]
+};
+```
 
 ```bash
-# Generate startup script (run this once)
-pm2 startup
-
-# It prints a command — copy and run it, e.g.:
-sudo env PATH=$PATH:/home/ubuntu/.nvm/versions/node/v20.0.0/bin \
-  pm2 startup systemd -u ubuntu --hp /home/ubuntu
-
-# Save current process list
-pm2 save
+pm2 start ecosystem.config.js
 ```
 
-> Now PM2 restarts your app automatically after a VM reboot.
+| Command | Does |
+|---|---|
+| `pm2 list` | Your apps, status, restarts, memory |
+| `pm2 logs vivesbib` | Live output: your `console.log` and `console.error` |
+| `pm2 restart vivesbib` | After `git pull` |
+| `pm2 stop vivesbib` / `pm2 delete vivesbib` | Stop / remove |
+| `pm2 monit` | A live dashboard |
 
 ---
 
-## 📊 PM2 Monitoring
+## Surviving a reboot
 
 ```bash
-# Real-time dashboard
-pm2 monit
-
-# Process details
-pm2 show my-api
-
-# Reload without downtime (zero-downtime restart)
-pm2 reload my-api
+pm2 startup       # prints a command starting with 'sudo env PATH=...': copy and run it
+pm2 save          # remember the apps that are running now
 ```
+
+Test it: `sudo reboot`, wait a minute, SSH in again, `pm2 list`.
 
 ---
 
-## 🌐 Nginx: Reverse Proxy
+## Nginx in front
+
+Nobody types `:3000`. A **reverse proxy** receives requests on port 80 (and 443 for HTTPS) and passes them on to your app:
 
 ```mermaid
-graph LR
-    A[🌍 Internet<br/>Port 80/443] --> B[Nginx<br/>Reverse Proxy]
-    B --> C[Node.js<br/>Port 3000]
-
-    style A fill:#e53e3e,stroke:#c53030,color:#fff
-    style B fill:#dd6b20,stroke:#c05621,color:#fff
-    style C fill:#38a169,stroke:#2f855a,color:#fff
+flowchart LR
+    C[Browser / client] -- ":80 / :443" --> N[Nginx]
+    N -- "localhost:3000" --> P["PM2: node src/server.js"]
+    P --> DB[(MongoDB Atlas)]
 ```
 
-Benefits:
-- Serve on port 80/443 (no `sudo` for Node.js)
-- SSL termination
-- Load balancing
-- Serve static files efficiently
-
----
-
-## 📦 Install & Configure Nginx
-
 ```bash
-sudo apt update
-sudo apt install nginx -y
-
-# Edit config
-sudo nano /etc/nginx/sites-available/my-api
+sudo apt update && sudo apt install -y nginx
+sudo nano /etc/nginx/sites-available/vivesbib
 ```
 
 ```nginx
 server {
     listen 80;
-    server_name your-domain.com;   # or your IP
+    server_name _;
 
     location / {
         proxy_pass http://localhost:3000;
         proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
         proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_cache_bypass $http_upgrade;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
 ```
 
----
-
-## ✅ Enable the Nginx Site
-
 ```bash
-# Enable site
-sudo ln -s /etc/nginx/sites-available/my-api \
-           /etc/nginx/sites-enabled/
-
-# Test config
-sudo nginx -t
-
-# Reload Nginx
+sudo ln -s /etc/nginx/sites-available/vivesbib /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t                 # test the configuration
 sudo systemctl reload nginx
-
-# Enable Nginx on boot
-sudo systemctl enable nginx
 ```
 
-Now your API is reachable on port 80!
+Now `http://<VM-IP>/health` works, and port 3000 can be closed in the firewall again. Behind a proxy, add `app.set('trust proxy', 1)` in `app.js`, so `req.ip` is the client's address and not Nginx's.
 
 ---
 
-## 🔒 Free HTTPS with Let's Encrypt
+## HTTPS with Let's Encrypt
+
+HTTPS needs a domain name. A free subdomain from a service such as [DuckDNS](https://www.duckdns.org) works.
 
 ```bash
-# Install Certbot
-sudo apt install certbot python3-certbot-nginx -y
-
-# Get certificate (replace with your domain)
-sudo certbot --nginx -d api.yourdomain.com
-
-# Auto-renewal (already set up by certbot)
-sudo certbot renew --dry-run
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d vivesbib.duckdns.org
 ```
 
-> **Note**: You need a domain name pointing to your VM's IP for SSL to work.
+Certbot gets a free certificate, adds it to the Nginx configuration and renews it automatically. Without HTTPS, every token and password crosses the internet readable (chapter 10).
 
 ---
 
-## 🏗️ Full Stack on One VM
+## Check yourself
 
-```mermaid
-graph TB
-    A[Domain: api.myapp.com] --> B[Nginx :443]
-    B --> C[PM2 → Node.js :3000]
-    C --> D[MongoDB Atlas]
-
-    style A fill:#667eea,stroke:#553c9a,color:#fff
-    style B fill:#dd6b20,stroke:#c05621,color:#fff
-    style C fill:#38a169,stroke:#2f855a,color:#fff
-    style D fill:#4299e1,stroke:#2b6cb0,color:#fff
-```
+1. Your app crashes at 3 a.m. What does PM2 do, and where do you find out why it crashed?
+2. Why does the app keep listening on `localhost:3000` while users connect to port 80?
 
 ---
 
-## 📋 VM Deployment Summary
-
-```bash
-# 1. Install and start
-git clone <repo> && cd <repo>
-npm install
-pm2 start index.js --name my-api
-
-# 2. Survive reboots
-pm2 startup && pm2 save
-
-# 3. Nginx reverse proxy (port 80)
-sudo systemctl enable nginx
-
-# 4. Optional: SSL
-sudo certbot --nginx -d yourdomain.com
-```
-
----
-
-[← Linux VM](./03-linux-vm.md) | [🏠 Home](../README.md) | [Next: Render & Railway →](./05-render-railway.md)
+[← Linux VM](./03-linux-vm.md) · [Chapter 13](./01-introduction.md) · [Next: Render →](./05-render-railway.md)

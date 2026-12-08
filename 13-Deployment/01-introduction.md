@@ -1,95 +1,86 @@
-# 🚀 Deploying Node.js APIs
+# Chapter 13: Deployment
 
-## Chapter 13: Introduction to Deployment
+Until now, the Vivesbib API ran on `localhost`. This chapter puts it on the internet: a public URL, a database in the cloud, and secrets that never touch your code.
 
 ---
 
-## 🌍 What is Deployment?
+## What you'll be able to do
 
-> Deployment means making your application available to users on the internet.
+- Make an Express app ready for production: environment variables, `PORT`, `NODE_ENV`, a health check
+- Deploy it to a platform (Render) **or** to your own Linux server with PM2 and Nginx
+- Connect it to MongoDB Atlas safely
+- Find out why a deployment fails, from its logs
+- Choose a hosting option, and explain the trade-offs
 
-Your dev machine runs the API locally — deployment moves it somewhere **always on** and **publicly reachable**.
+---
+
+## What changes in production?
+
+| | On your laptop | In production |
+|---|---|---|
+| Who uses it | You | Anyone with the URL |
+| Database | Local or your Atlas cluster | Atlas, reachable from the server |
+| Secrets | A `.env` file or `export` | Set on the host, never in Git |
+| When it crashes | You restart it | It must restart **by itself** |
+| Errors | Full stack trace, handy | `Something went wrong.` (chapter 11) |
+| The port | `3000` | Whatever the host tells you: `process.env.PORT` |
+
+---
+
+## Three ways to host a Node.js API
 
 ```mermaid
-graph LR
-    A[💻 Your Laptop<br/>localhost:3000] -->|deploy| B[☁️ Cloud Server<br/>api.myapp.com]
-    C[📱 Users] --> B
-
-    style A fill:#4299e1,stroke:#2b6cb0,color:#fff
-    style B fill:#38a169,stroke:#2f855a,color:#fff
-    style C fill:#9f7aea,stroke:#6b46c1,color:#fff
+flowchart LR
+    subgraph PaaS["Platform (Render)"]
+      G[git push] --> B[build + start] --> U1[public URL]
+    end
+    subgraph VM["Own server (Linux VM)"]
+      S[ssh] --> N[Node.js + PM2 + Nginx] --> U2[public IP]
+    end
+    subgraph SL["Serverless (Vercel, ...)"]
+      F[one function per request] --> U3[public URL]
+    end
 ```
 
----
+| | Platform (PaaS) | Own VM | Serverless |
+|---|---|---|---|
+| You manage | Your code | Code, Node.js, OS updates, firewall, restarts | Your code, split into functions |
+| Effort to start | Minutes | An hour or two | Minutes, but Express needs adapting |
+| You learn | How deployment works | How a server works | A different architecture |
+| In this course | **Track A** (lab 13) | **Track B** (lab 13) | Page 7 |
 
-## 🗺️ Deployment Options Overview
-
-```mermaid
-graph TD
-    A[Deploy a Node.js API] --> B[Own Linux VM]
-    A --> C[Platform as a Service]
-    A --> D[Serverless / Functions]
-    A --> E[BaaS + Functions]
-
-    B --> B1[GCP / Azure / Oracle Cloud]
-    C --> C1[Render / Railway / Fly.io]
-    D --> D1[Vercel / Netlify]
-    E --> E1[Supabase Edge Functions]
-
-    style A fill:#667eea,stroke:#553c9a,color:#fff
-    style B fill:#e53e3e,stroke:#c53030,color:#fff
-    style C fill:#dd6b20,stroke:#c05621,color:#fff
-    style D fill:#38a169,stroke:#2f855a,color:#fff
-    style E fill:#4299e1,stroke:#2b6cb0,color:#fff
-```
+Both tracks pass lab 13. Track A is the quickest; track B teaches you more about Linux, and that's useful well beyond this course.
 
 ---
 
-## 📊 Comparison Table
+## In class (2 hours)
 
-| Option | Control | Cost | Complexity | Best For |
-|--------|---------|------|------------|----------|
-| **Linux VM** | ⭐⭐⭐ Full | 💰 Free tier / cheap | 🔴 High | Production, learning DevOps |
-| **Render** | ⭐⭐ Medium | 💚 Free tier | 🟢 Low | Quick deploys, students |
-| **Railway** | ⭐⭐ Medium | 💛 $5 credit | 🟢 Low | Full-stack projects |
-| **Fly.io** | ⭐⭐ Medium | 💚 Free tier | 🟡 Medium | Docker-based apps |
-| **Supabase** | ⭐ Low | 💚 Free tier | 🟡 Medium | Postgres + small functions |
-| **Vercel** | ⭐ Low | 💚 Free tier | 🟢 Low | Serverless / Next.js |
+| Time | What |
+|---|---|
+| 0:00–0:10 | Questions about chapter 12 and lab 12 |
+| 0:10–0:35 | Page 2: production-ready code, the `/health` route |
+| 0:35–1:00 | Pages 5–6, live: Atlas for production, deploy to Render, read the logs |
+| 1:00–1:30 | Pages 3–4, live: a Linux VM, PM2, Nginx |
+| 1:30–1:40 | Page 7: other options |
+| 1:40–2:00 | In-class exercise: break and fix a deployment (page 8) · start lab 13 |
 
----
-
-## 🆓 Best Free Tiers (2025)
-
-| Provider | Free Offer | Limits |
-|----------|-----------|--------|
-| **Oracle Cloud** | 2 VMs forever (always free) | ARM-based, 1 GB RAM |
-| **Render** | Web services | Spins down after 15 min inactivity |
-| **Fly.io** | 3 shared VMs | 256 MB RAM each |
-| **Supabase** | PostgreSQL + Edge Functions | 500 MB DB, 500K function calls |
-| **Vercel** | Serverless functions | 100 GB bandwidth |
-| **Koyeb** | 1 service | 512 MB RAM |
+At home: lab 13. Step 12 of your final project: deploy it, and put the URL in `SUBMISSION.md` (see the [project schedule](../PROJECT-SCHEDULE.md)).
 
 ---
 
-## 🎯 What We'll Cover
+## Pages
 
-1. **Preparing for Production** — env vars, NODE_ENV, security
-2. **Linux VM** — own server on GCP / Azure / Oracle Cloud
-3. **PM2 & Nginx** — keeping the server alive, reverse proxy
-4. **Render & Railway** — easiest cloud deploys
-5. **Supabase** — free Postgres + serverless functions
-6. **Other Options** — Fly.io, Koyeb, Vercel
-
----
-
-## 📚 Resources
-
-- [Render.com](https://render.com)
-- [Railway.app](https://railway.app)
-- [Fly.io](https://fly.io)
-- [Supabase.com](https://supabase.com)
-- [Oracle Cloud Free Tier](https://www.oracle.com/cloud/free/)
+| # | Page | Topic |
+|---|---|---|
+| 1 | Introduction | This page |
+| 2 | [Production prep](./02-production-prep.md) | Environment variables, `NODE_ENV`, `/health`, graceful shutdown |
+| 3 | [Linux VM](./03-linux-vm.md) | SSH, Node.js, your code, the firewall |
+| 4 | [PM2 & Nginx](./04-pm2-nginx.md) | Keep it running, port 80, HTTPS |
+| 5 | [Render](./05-render-railway.md) | Deploy from GitHub, environment variables, logs |
+| 6 | [The database in production](./06-supabase.md) | Atlas network access, users, data |
+| 7 | [Other options](./07-other-options.md) | Other platforms, Docker, serverless |
+| 8 | [Lab](./08-lab.md) | Break-and-fix exercise · **Lab 13** |
 
 ---
 
-[🏠 Home](../README.md) | [Next: Preparing for Production →](./02-production-prep.md)
+[Course home](../README.md) · [← Chapter 12](../12-Testing/01-introduction.md) · [Next: Production prep →](./02-production-prep.md)

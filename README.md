@@ -167,16 +167,16 @@ The built-in Node.js test runner, assertions, testing routes with supertest and 
 
 ### [13. Deployment](./13-Deployment/01-introduction.md)
 
-Preparing for production, Linux VMs with PM2 and Nginx, PaaS options (Render, Railway, Fly.io, Koyeb, Vercel) and Supabase.
+Production-ready code and `/health`, deploying to Render or a Linux VM with PM2 and Nginx, MongoDB Atlas in production, reading logs, and other hosting options.
 
 - [01 - Introduction](./13-Deployment/01-introduction.md)
 - [02 - Preparing for Production](./13-Deployment/02-production-prep.md)
 - [03 - Linux VM](./13-Deployment/03-linux-vm.md)
 - [04 - PM2 & Nginx](./13-Deployment/04-pm2-nginx.md)
-- [05 - Render & Railway](./13-Deployment/05-render-railway.md)
-- [06 - Supabase](./13-Deployment/06-supabase.md)
+- [05 - Render](./13-Deployment/05-render-railway.md)
+- [06 - The Database in Production](./13-Deployment/06-supabase.md)
 - [07 - Other Options](./13-Deployment/07-other-options.md)
-- [08 - Lab Exercise](./13-Deployment/08-lab.md)
+- [08 - Lab & Break-and-Fix](./13-Deployment/08-lab.md)
 
 ---
 

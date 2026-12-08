@@ -1,215 +1,73 @@
-# 🌐 Other Deployment Options
-
-## Chapter 13: Fly.io, Koyeb, Vercel & More
+# Other Options
 
 ---
 
-## 🎯 The Landscape
+## The landscape
 
-```mermaid
-graph TD
-    A[Free Node.js Hosting] --> B[Container-based]
-    A --> C[Serverless]
-    A --> D[Always-free VMs]
+| Kind | Examples | Your Express app |
+|---|---|---|
+| Platform (PaaS) | Render, Railway, Koyeb, Heroku | Runs as is |
+| Containers | Fly.io, Google Cloud Run, Azure Container Apps | Runs as is, inside a Docker image |
+| Virtual machine | Oracle Cloud, Azure, Google Cloud, AWS, DigitalOcean | Runs as is, you manage the server |
+| Serverless functions | Vercel, Netlify Functions, AWS Lambda | Must be adapted: no `app.listen`, one function per request |
 
-    B --> B1[Fly.io]
-    B --> B2[Koyeb]
-    C --> C1[Vercel]
-    C --> C2[Netlify Functions]
-    D --> D1[Oracle Cloud]
-
-    style B fill:#e53e3e,stroke:#c53030,color:#fff
-    style C fill:#38a169,stroke:#2f855a,color:#fff
-    style D fill:#4299e1,stroke:#2b6cb0,color:#fff
-```
+Free plans come and go: Heroku ended its free plan in 2022, Fly.io no longer gives new accounts free resources, and Glitch stopped hosting projects in 2025. Always check the current terms, and don't build a project around a free plan you can't replace.
 
 ---
 
-## 🪂 Fly.io
+## Containers and Docker
 
-**fly.io** — Docker-based hosting, generous free tier
-
-### Free Tier
-- ✅ 3 shared VMs (256 MB RAM each)
-- ✅ **No sleep** on free tier
-- ✅ Global edge deployment
-- ✅ Built-in Postgres / Redis
-- ✅ Custom domains + free SSL
-
-### Deploy
-
-```bash
-# Install Fly CLI
-curl -L https://fly.io/install.sh | sh
-
-# Login
-fly auth login
-
-# Launch (inside your project folder)
-fly launch
-
-# Deploy updates
-fly deploy
-```
-
----
-
-## 🐋 Fly.io: Dockerfile (Auto-detected)
+A **Docker image** packages your app together with Node.js and everything it needs. Wherever Docker runs, the image runs the same way.
 
 ```dockerfile
-# Dockerfile (Fly generates this for you)
-FROM node:20-alpine
+FROM node:22-alpine
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 COPY . .
-EXPOSE 3000
-CMD ["npm", "start"]
+ENV NODE_ENV=production
+CMD ["node", "src/server.js"]
 ```
-
-> If no Dockerfile exists, `fly launch` generates one automatically.
-
----
-
-## ⚙️ Fly.io: Environment Variables
 
 ```bash
-# Set secrets
-fly secrets set MONGODB_URI="mongodb+srv://..."
-fly secrets set JWT_SECRET="your_secret"
-fly secrets set NODE_ENV="production"
-
-# List secrets
-fly secrets list
+docker build -t vivesbib .
+docker run -p 3000:3000 --env-file .env vivesbib
 ```
 
----
-
-## 🟡 Koyeb
-
-**koyeb.com** — simple container hosting, always-on free tier
-
-### Free Tier
-- ✅ 1 service **always on** (no sleep!)
-- ✅ 512 MB RAM, 0.1 vCPU
-- ✅ Deploy from GitHub
-- ✅ Free `.koyeb.app` domain + SSL
-
-### Deploy
-
-1. Sign up at [koyeb.com](https://koyeb.com)
-2. **Create Service → GitHub**
-3. Select repo and branch
-4. Set build command: `npm install`
-5. Set start command: `npm start`
-6. Add environment variables
-7. Deploy!
+Every container platform accepts an image like this. Add a `.dockerignore` with `node_modules` and `.env`, so neither ends up in the image. Docker gets its own course; for this one it's optional.
 
 ---
 
-## ⚡ Vercel
+## Serverless
 
-**vercel.com** — serverless, great for APIs
+Each request starts a function, which stops again when it's done. You pay (or use free quota) per request, and there's no server to manage.
 
-### How it works
+| Advantage | Disadvantage for this course |
+|---|---|
+| Scales automatically, from zero | Express needs an adapter, `app.listen` disappears |
+| Nothing runs when nobody uses it | A database connection per function call: needs care with MongoDB |
+| | Time limits per request |
 
-Vercel wraps your Express app as **serverless functions** — each request spins up a function instance.
-
-```javascript
-// api/index.js — Vercel entry point
-import app from '../src/app.js';
-
-export default app;
-```
-
-```json
-// vercel.json
-{
-  "version": 2,
-  "builds": [{ "src": "api/index.js", "use": "@vercel/node" }],
-  "routes": [{ "src": "/(.*)", "dest": "api/index.js" }]
-}
-```
+Great for small APIs and front-end projects; less suited to a classic Express + Mongoose API.
 
 ---
 
-## ⚡ Vercel: Free Tier
+## Which one?
 
-- ✅ Unlimited deployments
-- ✅ 100 GB bandwidth/month
-- ✅ Automatic HTTPS
-- ⚠️ **Serverless** — no persistent connections (bad for WebSockets)
-- ⚠️ Max function duration: 10 seconds (hobby)
-- ⚠️ No persistent file storage
-
-> Best for stateless REST APIs. Don't use for WebSockets or long-running tasks.
+| Situation | Choose |
+|---|---|
+| Lab 13 and your final project, quickly | **Render** |
+| You want to learn how a server works | **A Linux VM** with PM2 and Nginx |
+| You already know Docker | A container platform |
+| A front end with a few API routes | Serverless (Vercel, Netlify) |
 
 ---
 
-## 🌐 Netlify Functions
+## Check yourself
 
-Similar to Vercel, but functions are written differently:
-
-```javascript
-// netlify/functions/products.js
-export const handler = async (event, context) => {
-  // event.httpMethod, event.body, etc.
-  return {
-    statusCode: 200,
-    body: JSON.stringify({ products: [] })
-  };
-};
-```
-
-> Netlify is better suited for static sites + small backend functions, not full Express apps.
+1. What changes in your code when you move from Render to a VM? And to Vercel?
+2. Why is "it's free" a weak reason to choose a platform for a project that must still run in six months?
 
 ---
 
-## 🎮 Glitch
-
-**glitch.com** — beginner-friendly, browser-based IDE
-
-- ✅ Free, no setup
-- ✅ Edit and run in browser
-- ✅ Instant preview
-- ⚠️ Sleeps after 5 min inactivity
-- ⚠️ Very limited resources
-
-> Great for **demos and prototypes**, not for real projects.
-
----
-
-## 📊 Full Comparison
-
-| Platform | Sleep | RAM | DB included | Complexity |
-|----------|-------|-----|-------------|------------|
-| **Oracle Cloud VM** | ❌ | 1 GB | ❌ | 🔴 High |
-| **Render** | ⚠️ Free | 512 MB | ❌ | 🟢 Low |
-| **Railway** | ❌ Paid | 512 MB | ✅ | 🟢 Low |
-| **Fly.io** | ❌ | 256 MB | ✅ | 🟡 Medium |
-| **Koyeb** | ❌ | 512 MB | ❌ | 🟢 Low |
-| **Vercel** | ❌ | 1 GB | ❌ | 🟡 Medium |
-| **Supabase** | ⚠️ 1 week | — | ✅ Postgres | 🟡 Medium |
-
----
-
-## 💡 Which Should You Pick?
-
-```mermaid
-graph TD
-    A{What do you need?} --> B{Own a domain?}
-    A --> C{Just experimenting?}
-    A --> D{Need a real free server?}
-
-    B -->|Yes + control| E[Linux VM + Nginx]
-    C -->|Yes| F[Render / Koyeb]
-    D -->|Yes| G[Oracle Cloud Always Free]
-
-    style E fill:#e53e3e,stroke:#c53030,color:#fff
-    style F fill:#38a169,stroke:#2f855a,color:#fff
-    style G fill:#4299e1,stroke:#2b6cb0,color:#fff
-```
-
----
-
-[← Supabase](./06-supabase.md) | [🏠 Home](../README.md) | [Next: Lab →](./08-lab.md)
+[← The database in production](./06-supabase.md) · [Chapter 13](./01-introduction.md) · [Next: Lab →](./08-lab.md)

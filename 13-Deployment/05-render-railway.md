@@ -1,165 +1,90 @@
-# ☁️ Render & Railway
+# Render
 
-## Chapter 13: Easy Cloud Deployments
+Track A: a platform builds and runs your app from GitHub. You never see the server.
 
 ---
 
-## 🎯 Platform as a Service (PaaS)
-
-> PaaS platforms handle servers, OS updates, and networking for you. You just push code.
+## How a platform works
 
 ```mermaid
-graph LR
-    A[💻 Your Code] -->|git push| B[GitHub]
-    B -->|auto-deploy| C[PaaS Platform]
-    C --> D[🌍 Live API]
-
-    style A fill:#4299e1,stroke:#2b6cb0,color:#fff
-    style B fill:#1a202c,stroke:#000,color:#fff
-    style C fill:#667eea,stroke:#553c9a,color:#fff
-    style D fill:#38a169,stroke:#2f855a,color:#fff
+flowchart LR
+    P[git push] --> GH[GitHub] --> R[Render]
+    R --> B["build: npm install"] --> S["start: npm start"] --> H{"GET /health<br/>ok?"}
+    H -- yes --> L[live at https://...onrender.com]
+    H -- no --> F[deploy failed: read the logs]
 ```
 
-Zero server management. Deploy in minutes.
+Every push to `main` deploys again. HTTPS, a URL, restarts after a crash: all included.
 
 ---
 
-## 🟣 Render
+## Deploying, step by step
 
-**render.com** — the simplest free Node.js hosting
+1. Sign up at [render.com](https://render.com) with your GitHub account.
+2. **New → Web Service**, choose your repository.
+3. Fill in:
 
-### Free Tier
-- ✅ Web services (Node.js, Python, etc.)
-- ✅ 750 hours/month
-- ✅ Auto-deploy from GitHub
-- ⚠️ Spins down after **15 min inactivity** (cold start ~30s)
-- ❌ No persistent disk on free tier
+| Field | Value |
+|---|---|
+| Name | `vivesbib-<yourname>`: part of your URL |
+| Region | Frankfurt (closest to Belgium, and to an Atlas cluster in Europe) |
+| Branch | `main` |
+| Build command | `npm install` |
+| Start command | `npm start` |
+| Instance type | Free |
 
----
-
-## 🚀 Deploy to Render — Step by Step
-
-1. Push your project to **GitHub**
-2. Sign up at [render.com](https://render.com) with GitHub
-3. **New → Web Service**
-4. Connect your GitHub repo
-5. Configure:
-
-| Setting | Value |
-|---------|-------|
-| **Environment** | Node |
-| **Build Command** | `npm install` |
-| **Start Command** | `npm start` |
-| **Region** | Frankfurt (closest to BE) |
-
-6. Add **Environment Variables** (scroll down)
-7. Click **Create Web Service**
+4. Under **Environment**, add the variables (next slide).
+5. Under **Advanced → Health Check Path**: `/health`.
+6. **Create Web Service**, and watch the logs.
 
 ---
 
-## 🔧 Render: Environment Variables
+## Environment variables
 
-```
-MONGODB_URI    = mongodb+srv://...
-JWT_SECRET     = your_secret
-NODE_ENV       = production
-```
+| Key | Value |
+|---|---|
+| `MONGODB_URI` | Your Atlas connection string, with the database name (page 6) |
+| `vivesbib_jwtPrivateKey` | A long random secret (page 2) |
+| `NODE_ENV` | `production` |
 
-> Add these in Render's dashboard under **Environment**.
-
----
-
-## 📋 Render: What Render Detects Automatically
-
-```json
-{
-  "scripts": {
-    "start": "node index.js"
-  }
-}
-```
-
-Render reads `package.json` and runs `npm start`. Make sure this script exists!
+Don't set `PORT`: Render sets it, and your `server.js` reads it. Changing a variable redeploys the app.
 
 ---
 
-## 🟡 Railway
+## Reading the logs
 
-**railway.app** — more powerful, great for full projects
+The **Logs** tab shows everything your app writes. Most failed deploys explain themselves:
 
-### Pricing
-- ✅ $5 free credit on signup (no card needed)
-- ✅ Hobby plan: $5/month after credit
-- ✅ **No sleep** on paid tiers
-- ✅ Built-in databases (MongoDB, Postgres, Redis)
-
----
-
-## 🚀 Deploy to Railway — Step by Step
-
-```bash
-# Option A: GitHub deploy (easiest)
-# 1. Go to railway.app → New Project
-# 2. Deploy from GitHub repo
-# 3. Railway detects Node.js automatically
-
-# Option B: Railway CLI
-npm install -g @railway/cli
-railway login
-railway init
-railway up
-```
+| Log line | Cause | Fix |
+|---|---|---|
+| `FATAL ERROR: jwtPrivateKey is not defined` | The variable is missing or misspelled | Check the name: `vivesbib_jwtPrivateKey` |
+| `Could not connect to MongoDB... bad auth` | Wrong user or password in `MONGODB_URI` | Atlas: *Database Access* |
+| `Could not connect to MongoDB...` after a timeout | Atlas refuses Render's IP address | Atlas: *Network Access* (page 6) |
+| `No open ports detected` | The app doesn't listen on `process.env.PORT` | Page 2 |
+| `Cannot find module 'mongoose'` | A dependency in `devDependencies`, or not in `package.json` | `npm install mongoose` (without `-D`), commit `package.json` and the lock file |
 
 ---
 
-## ⚙️ Railway: Environment Variables
+## The free plan sleeps
 
-```bash
-# Via CLI
-railway variables set MONGODB_URI=mongodb+srv://...
-railway variables set JWT_SECRET=secret
-railway variables set NODE_ENV=production
+After about 15 minutes without traffic, a free Render service goes to sleep. The next request wakes it up, and takes up to a minute.
 
-# Or via dashboard → Variables tab
-```
+Fine for a course project; open your URL once in the browser before a demo or an oral defense. A paid plan stays awake.
 
 ---
 
-## 🗄️ Railway: Add a Database
+## Railway and others
 
-Railway can provision a **MongoDB** or **PostgreSQL** database next to your app:
-
-1. In your project: **New → Database → MongoDB**
-2. Railway creates it and injects `MONGODB_URL` automatically
-3. No separate Atlas account needed
+Railway works the same way (GitHub, variables, logs), with a nice dashboard and databases one click away. It offers trial credit, then charges by usage. See [Other options](./07-other-options.md) for more platforms.
 
 ---
 
-## 🔄 Auto-Deploy on Every Push
+## Check yourself
 
-Both Render and Railway watch your GitHub branch and redeploy automatically on every push:
-
-```bash
-git add .
-git commit -m "fix: update endpoint"
-git push origin main
-# → Deploy starts automatically in ~60 seconds
-```
+1. Render shows "Deploy failed". What do you open first?
+2. Why must you **not** set `PORT` yourself on Render?
+3. Your app answers after 50 seconds, then instantly. What happened?
 
 ---
 
-## ⚖️ Render vs Railway
-
-| Feature | Render | Railway |
-|---------|--------|---------|
-| Free tier | ✅ Forever (with sleep) | ✅ $5 credit |
-| Sleep on inactivity | ⚠️ Yes (free) | ❌ No |
-| Built-in DB | ❌ (link Atlas) | ✅ Yes |
-| Custom domains | ✅ | ✅ |
-| Ease of use | ⭐⭐⭐ Easiest | ⭐⭐⭐ Easy |
-
-> 💡 **For student projects**: Start with Render (truly free). Upgrade to Railway when you need a DB or no sleep.
-
----
-
-[← PM2 & Nginx](./04-pm2-nginx.md) | [🏠 Home](../README.md) | [Next: Supabase →](./06-supabase.md)
+[← PM2 & Nginx](./04-pm2-nginx.md) · [Chapter 13](./01-introduction.md) · [Next: The database in production →](./06-supabase.md)
