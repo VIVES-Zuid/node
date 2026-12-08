@@ -1,230 +1,121 @@
-# ✍️ Writing Your First Test
-
-## Chapter 12: Basic Test Structure
+# The First Test
 
 ---
 
-## 🎯 Test Anatomy
-
-Every test has three parts (AAA Pattern):
-
-```mermaid
-graph LR
-    A[🔧 Arrange<br/>Setup] --> B[⚡ Act<br/>Execute]
-    B --> C[✅ Assert<br/>Verify]
-    
-    style A fill:#4299e1,stroke:#2b6cb0,color:#fff
-    style B fill:#9f7aea,stroke:#6b46c1,color:#fff
-    style C fill:#38a169,stroke:#2f855a,color:#fff
-```
-
----
-
-## 📝 Basic Test Structure
+## A test
 
 ```javascript
+// test/unit/todo.test.js
 import { test } from 'node:test';
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
+import { Todo } from '../../src/models/todo.js';
 
-test('description of what you are testing', () => {
-  // Arrange - Set up test data
-  const input = 5;
-  
-  // Act - Execute the code
-  const result = input * 2;
-  
-  // Assert - Verify the result
-  assert.strictEqual(result, 10);
+test('a new todo is not completed', () => {
+  const todo = new Todo('Learn testing');
+  assert.equal(todo.completed, false);
 });
 ```
 
+| Part | Does |
+|---|---|
+| `test(name, fn)` | Registers a test: `fn` runs, and the test **fails** if it throws |
+| `assert.equal(actual, expected)` | Throws when they differ |
+| The name | A sentence that says what **should** happen |
+
+That's all a test is: code that throws when something is wrong.
+
 ---
 
-## 🗂️ Organizing Tests with `describe`
+## ES modules or CommonJS
+
+Lab 12 uses ES modules (`"type": "module"` in `package.json`, chapter 2). In a CommonJS project, such as the Vivesbib labs or your final project, only the imports change:
+
+```javascript
+// ES modules                                   // CommonJS
+import { test, describe } from 'node:test';      const { test, describe } = require('node:test');
+import assert from 'node:assert/strict';         const assert = require('node:assert/strict');
+import { Todo } from '../src/models/todo.js';    const { Todo } = require('../src/models/todo');
+```
+
+In ES modules the `.js` extension in your own imports is **required**.
+
+---
+
+## Grouping with `describe`
 
 ```javascript
 import { describe, test } from 'node:test';
-import assert from 'node:assert';
 
-describe('Calculator', () => {
-  describe('add', () => {
-    test('adds two positive numbers', () => {
-      const result = 2 + 3;
-      assert.strictEqual(result, 5);
+describe('Todo', () => {
+  describe('constructor', () => {
+    test('trims the title', () => {
+      assert.equal(new Todo('  Learn  ').title, 'Learn');
     });
-    
-    test('adds negative numbers', () => {
-      const result = -2 + -3;
-      assert.strictEqual(result, -5);
+
+    test('throws without a title', () => {
+      assert.throws(() => new Todo(''), /Title is required/);
     });
   });
-  
-  describe('multiply', () => {
-    test('multiplies two numbers', () => {
-      const result = 3 * 4;
-      assert.strictEqual(result, 12);
+
+  describe('complete()', () => {
+    test('sets completed to true', () => {
+      const todo = new Todo('Learn');
+      todo.complete();
+      assert.equal(todo.completed, true);
     });
   });
 });
 ```
 
+`describe` only groups: the output shows the tree, so you see at once **which** part failed. (`it` is another name for `test`, if you prefer `describe`/`it`.)
+
 ---
 
-## 🎨 Example: Testing a Function
+## Running tests
 
-### 📄 `math.js`
-
-```javascript
-export function add(a, b) {
-  return a + b;
-}
-
-export function multiply(a, b) {
-  return a * b;
-}
-
-export function divide(a, b) {
-  if (b === 0) {
-    throw new Error('Cannot divide by zero');
-  }
-  return a / b;
+```json
+"scripts": {
+  "test": "node --test \"test/**/*.test.js\""
 }
 ```
 
----
+| Command | Runs |
+|---|---|
+| `npm test` | Every `*.test.js` file under `test/` |
+| `node --test test/unit/todo.test.js` | One file |
+| `node --test --test-name-pattern="complete" "test/**/*.test.js"` | Only tests whose name matches: what you used in every lab |
+| `node --test --watch "test/**/*.test.js"` | Again after every save |
 
-## 🧪 Test File: `math.test.js`
-
-```javascript
-import { describe, test } from 'node:test';
-import assert from 'node:assert';
-import { add, multiply, divide } from './math.js';
-
-describe('Math utilities', () => {
-  describe('add', () => {
-    test('adds positive numbers', () => {
-      assert.strictEqual(add(2, 3), 5);
-    });
-    
-    test('adds negative numbers', () => {
-      assert.strictEqual(add(-5, -3), -8);
-    });
-  });
-  
-  describe('multiply', () => {
-    test('multiplies numbers correctly', () => {
-      assert.strictEqual(multiply(4, 5), 20);
-    });
-  });
-  
-  describe('divide', () => {
-    test('divides numbers correctly', () => {
-      assert.strictEqual(divide(10, 2), 5);
-    });
-    
-    test('throws error when dividing by zero', () => {
-      assert.throws(() => divide(10, 0), {
-        message: 'Cannot divide by zero'
-      });
-    });
-  });
-});
-```
+The quotes around the glob matter: they let Node.js expand `**`, the same way on every operating system.
 
 ---
 
-## 🏃 Running Tests
+## Reading the output
 
-### Basic Command
+```
+▶ Todo
+  ▶ constructor
+    ✔ trims the title (0.5ms)
+    ✔ throws without a title (0.3ms)
+  ▶ complete()
+    ✖ sets completed to true (0.8ms)
+      AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
 
-```bash
-node --test
+      false !== true
 ```
 
-### Run Specific File
+The failure tells you **which** test, **what** was expected and **what** came instead. A good test name plus a clear assertion means you rarely need a debugger.
 
-```bash
-node --test math.test.js
-```
-
-### Watch Mode
-
-```bash
-node --test --watch
-```
-
-### With Test Pattern
-
-```bash
-node --test --test-name-pattern="add"
-```
+`test.todo('deleting a todo that does not exist throws')` registers a test you still have to write. It shows up in the output, but doesn't fail. That's what lab 12's starter files contain.
 
 ---
 
-## 📊 Test Output
+## Check yourself
 
-```
-✔ Math utilities > add > adds positive numbers (0.5ms)
-✔ Math utilities > add > adds negative numbers (0.3ms)
-✔ Math utilities > multiply > multiplies numbers correctly (0.2ms)
-✔ Math utilities > divide > divides numbers correctly (0.4ms)
-✔ Math utilities > divide > throws error when dividing by zero (0.6ms)
-
-ℹ tests 5
-ℹ suites 3
-ℹ pass 5
-ℹ fail 0
-ℹ duration_ms 125.3
-```
+1. What makes a test fail, technically?
+2. Why does `import { Todo } from '../src/models/todo'` fail in an ES module, while the CommonJS version works?
+3. Write the test name for: "deleting a todo with an unknown id throws an error".
 
 ---
 
-## 💡 Best Practices
-
-### ✅ DO
-
-- **Clear names** - Describe what is being tested
-- **One assertion per test** - Keep tests focused
-- **Independent tests** - No shared state
-- **Fast tests** - Avoid slow operations
-
-### ❌ DON'T
-
-- **Test implementation** - Test behavior, not internals
-- **Share state** - Each test should be isolated
-- **Skip assertions** - Always verify results
-- **Write long tests** - Keep them simple
-
----
-
-## 📁 File Naming Conventions
-
-```
-src/
-├── math.js
-├── math.test.js      ✅ Recommended
-├── __tests__/
-│   └── math.test.js  ✅ Also good
-└── test/
-    └── math.test.js  ✅ Works too
-```
-
----
-
-## 🎯 Test Naming Guidelines
-
-```javascript
-// ✅ Good - Clear and descriptive
-test('returns sum of two positive numbers', () => {});
-test('throws error when input is null', () => {});
-test('returns empty array when no results found', () => {});
-
-// ❌ Bad - Vague or unclear
-test('test1', () => {});
-test('works', () => {});
-test('checking stuff', () => {});
-```
-
----
-
-[← Previous: Introduction](./01-introduction.md) | [🏠 Home](../README.md) | [Next: Assertions →](./03-assertions.md)
+[← Introduction](./01-introduction.md) · [Chapter 12](./01-introduction.md) · [Next: Assertions →](./03-assertions.md)

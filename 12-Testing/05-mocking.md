@@ -1,435 +1,99 @@
-# 🎭 Mocking and Spies
-
-## Chapter 12: Isolating Code Under Test
+# Mocking
 
 ---
 
-## 🎯 What is Mocking?
+## Why replace a dependency?
 
-**Mocking** replaces real dependencies with controlled test doubles.
+Some code depends on things that are slow, unpredictable or outside your control: a database, an email service, a payment API, the current time.
 
-### Why Mock?
+A **test double** stands in for the real thing:
 
-- ⚡ **Speed** - No real API calls or DB queries
-- 🎯 **Isolation** - Test one thing at a time
-- 🔄 **Repeatability** - Same results every time
-- 🛡️ **Safety** - No side effects (emails, payments, etc.)
-- 🧪 **Edge Cases** - Test errors and rare scenarios
+| Name | Is | Example |
+|---|---|---|
+| Fake | A simple working version | An in-memory `TodoService`, an in-memory MongoDB |
+| Stub | Returns fixed answers | `findById` always returns the same todo |
+| Mock / spy | Records how it was called | "Was `sendEmail` called once, with this address?" |
 
----
-
-## 🎭 Types of Test Doubles
-
-```mermaid
-graph TB
-    A[Test Doubles] --> B[Dummy<br/>📦 Placeholder]
-    A --> C[Stub<br/>🔧 Predefined Response]
-    A --> D[Mock<br/>🎯 Verify Behavior]
-    A --> E[Spy<br/>👀 Track Calls]
-    A --> F[Fake<br/>⚙️ Simplified Implementation]
-    
-    style A fill:#4299e1,stroke:#2b6cb0,color:#fff
-    style C fill:#9f7aea,stroke:#6b46c1,color:#fff
-    style D fill:#38a169,stroke:#2f855a,color:#fff
-```
+You've used a fake since lab 07: `mongodb-memory-server` is a real MongoDB that only lives during the tests.
 
 ---
 
-## 🔧 Basic Mock Functions
+## Dependency injection
 
-### Creating a Mock
+Lab 12's app takes its service as a **parameter**:
 
 ```javascript
-import { test, mock } from 'node:test';
-import assert from 'node:assert';
-
-test('basic mock function', () => {
-  const mockFn = mock.fn();
-  
-  // Call the mock
-  mockFn('hello', 123);
-  mockFn('world');
-  
-  // Verify calls
-  assert.strictEqual(mockFn.mock.calls.length, 2);
-  assert.deepStrictEqual(mockFn.mock.calls[0].arguments, ['hello', 123]);
-  assert.deepStrictEqual(mockFn.mock.calls[1].arguments, ['world']);
-});
-```
-
-### Mock with Return Value
-
-```javascript
-test('mock with return value', () => {
-  const mockFn = mock.fn(() => 'mocked result');
-  
-  const result = mockFn('test');
-  
-  assert.strictEqual(result, 'mocked result');
-  assert.strictEqual(mockFn.mock.calls.length, 1);
-});
-```
-
----
-
-## 👀 Spying on Functions
-
-### Method Spy
-
-```javascript
-test('spy on object method', () => {
-  const user = {
-    name: 'Alice',
-    greet(greeting) {
-      return `${greeting}, ${this.name}!`;
-    }
-  };
-  
-  // Spy on the method
-  mock.method(user, 'greet');
-  
-  // Call it
-  const result = user.greet('Hello');
-  
-  // Verify
-  assert.strictEqual(result, 'Hello, Alice!');
-  assert.strictEqual(user.greet.mock.calls.length, 1);
-  assert.deepStrictEqual(user.greet.mock.calls[0].arguments, ['Hello']);
-});
-```
-
----
-
-## 🌐 Mocking External Dependencies
-
-### Example: User Service
-
-```javascript
-// userService.js
-import { getUser as apiGetUser } from './api.js';
-
-export async function getUserName(id) {
-  const user = await apiGetUser(id);
-  return user.name;
+export function createApp(todoService = new TodoService()) {
+  const app = express();
+  // routes use todoService
+  return app;
 }
 ```
 
-### Testing with Mock
+In production, nobody passes anything: the default is used. In a test, you pass your own:
 
 ```javascript
-import { test, mock } from 'node:test';
-import assert from 'node:assert';
+test('GET /todos returns what the service returns', async () => {
+  const fakeService = { findAll: () => [{ id: 1, title: 'From the fake' }] };
+  const app = createApp(fakeService);
 
-test('getUserName returns user name', async (t) => {
-  // Mock the API module
-  const apiModule = await import('./api.js');
-  
-  t.mock.method(apiModule, 'getUser', async () => ({
-    id: 1,
-    name: 'Alice',
-    email: 'alice@example.com'
-  }));
-  
-  // Import after mocking
-  const { getUserName } = await import('./userService.js');
-  
-  const name = await getUserName(1);
-  
-  assert.strictEqual(name, 'Alice');
+  const res = await request(app).get('/todos');
+
+  assert.deepEqual(res.body, [{ id: 1, title: 'From the fake' }]);
 });
 ```
+
+Now this test checks **only** the route: if it fails, the bug is in `app.js`, not in the service. That's *dependency injection*: a function receives what it depends on, instead of creating it itself.
 
 ---
 
-## 📊 Mock Call Information
-
-### Tracking Calls
-
-```javascript
-test('track mock calls', () => {
-  const mockFn = mock.fn((x, y) => x + y);
-  
-  mockFn(2, 3);
-  mockFn(5, 7);
-  mockFn(1, 1);
-  
-  // Number of calls
-  assert.strictEqual(mockFn.mock.calls.length, 3);
-  
-  // First call arguments
-  assert.deepStrictEqual(
-    mockFn.mock.calls[0].arguments,
-    [2, 3]
-  );
-  
-  // First call result
-  assert.strictEqual(mockFn.mock.calls[0].result, 5);
-  
-  // All results
-  const results = mockFn.mock.calls.map(call => call.result);
-  assert.deepStrictEqual(results, [5, 12, 2]);
-});
-```
-
----
-
-## 🔄 Different Return Values
-
-### Return Different Values Per Call
-
-```javascript
-test('different return values', () => {
-  let callCount = 0;
-  const mockFn = mock.fn(() => {
-    callCount++;
-    if (callCount === 1) return 'first';
-    if (callCount === 2) return 'second';
-    return 'default';
-  });
-  
-  assert.strictEqual(mockFn(), 'first');
-  assert.strictEqual(mockFn(), 'second');
-  assert.strictEqual(mockFn(), 'default');
-});
-```
-
-### Mock Implementation
-
-```javascript
-test('mock implementation', () => {
-  const userDb = {
-    users: [
-      { id: 1, name: 'Alice' },
-      { id: 2, name: 'Bob' }
-    ],
-    findById: null
-  };
-  
-  // Mock the method
-  userDb.findById = mock.fn((id) => {
-    return userDb.users.find(u => u.id === id);
-  });
-  
-  const user = userDb.findById(1);
-  assert.strictEqual(user.name, 'Alice');
-  
-  assert.strictEqual(userDb.findById.mock.calls.length, 1);
-});
-```
-
----
-
-## 🌐 Mocking HTTP Requests
-
-### Mock fetch
-
-```javascript
-test('mock fetch API', async (t) => {
-  // Mock global fetch
-  global.fetch = mock.fn(async (url) => ({
-    ok: true,
-    json: async () => ({
-      userId: 1,
-      id: 1,
-      title: 'Test Todo',
-      completed: false
-    })
-  }));
-  
-  const response = await fetch('https://api.example.com/todos/1');
-  const data = await response.json();
-  
-  assert.strictEqual(data.title, 'Test Todo');
-  assert.strictEqual(fetch.mock.calls.length, 1);
-});
-```
-
----
-
-## 💾 Mocking Database
-
-### Mock Database Connection
-
-```javascript
-test('mock database operations', async () => {
-  const mockDb = {
-    query: mock.fn(async (sql, params) => {
-      if (sql.includes('SELECT')) {
-        return {
-          rows: [{ id: params[0], name: 'Alice' }]
-        };
-      }
-      if (sql.includes('INSERT')) {
-        return { insertId: 1 };
-      }
-    })
-  };
-  
-  // Use mock db
-  const result = await mockDb.query(
-    'SELECT * FROM users WHERE id = ?',
-    [1]
-  );
-  
-  assert.strictEqual(result.rows[0].name, 'Alice');
-  assert.strictEqual(mockDb.query.mock.calls.length, 1);
-});
-```
-
----
-
-## 📁 Mocking File System
+## `mock.fn()`: recording calls
 
 ```javascript
 import { test, mock } from 'node:test';
 
-test('mock fs operations', async (t) => {
-  const fsModule = await import('node:fs/promises');
-  
-  t.mock.method(fsModule, 'readFile', async () => {
-    return JSON.stringify({ name: 'Alice', age: 30 });
-  });
-  
-  const content = await fsModule.readFile('user.json', 'utf-8');
-  const data = JSON.parse(content);
-  
-  assert.strictEqual(data.name, 'Alice');
+test('POST /todos stores the new todo', async () => {
+  const create = mock.fn((todo) => todo);
+  const app = createApp({ create });
+
+  await request(app).post('/todos').send({ title: 'Learn' });
+
+  assert.equal(create.mock.callCount(), 1);
+  assert.equal(create.mock.calls[0].arguments[0].title, 'Learn');
 });
 ```
 
+| Property | Contains |
+|---|---|
+| `fn.mock.callCount()` | How often it was called |
+| `fn.mock.calls[i].arguments` | The arguments of call `i` |
+| `fn.mock.calls[i].result` | What it returned |
+| `mock.method(object, 'name')` | Replaces a method of an existing object with a mock; `mock.restoreAll()` puts the original back |
+
 ---
 
-## 🎯 Mocking Modules
-
-### Complete Module Mock
+## Don't overdo it
 
 ```javascript
-// emailService.js
-export function sendEmail(to, subject, body) {
-  // Real implementation would send email
-  console.log(`Sending email to ${to}`);
-  return { success: true, messageId: '12345' };
-}
+// tests the implementation, not the behaviour
+assert.equal(service.todos.set.mock.callCount(), 1);
 ```
 
-```javascript
-// userService.test.js
-test('sends welcome email', async (t) => {
-  const emailModule = await import('./emailService.js');
-  
-  // Mock the sendEmail function
-  t.mock.method(emailModule, 'sendEmail', () => ({
-    success: true,
-    messageId: 'mock-id'
-  }));
-  
-  // Import service after mocking
-  const { registerUser } = await import('./userService.js');
-  
-  await registerUser({ email: 'test@example.com', name: 'Alice' });
-  
-  assert.strictEqual(emailModule.sendEmail.mock.calls.length, 1);
-  assert.strictEqual(
-    emailModule.sendEmail.mock.calls[0].arguments[0],
-    'test@example.com'
-  );
-});
-```
+| Mock | Don't mock |
+|---|---|
+| Things outside your app: email, payments, other APIs | Your own simple classes |
+| Slow or random things: time, network | What you're testing right now |
+| To make one error case happen (the database fails) | Everything: then you only test your mocks |
+
+A test full of mocks passes as long as the code calls the right functions, even if the result is wrong. Prefer testing **what comes out** (the response, the stored data) over **which functions were called**.
 
 ---
 
-## ⏰ Mocking Timers
+## Check yourself
 
-### Mock setTimeout/setInterval
-
-```javascript
-test('mock timers', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  
-  let called = false;
-  
-  setTimeout(() => {
-    called = true;
-  }, 1000);
-  
-  // Fast-forward time
-  t.mock.timers.tick(1000);
-  
-  assert.strictEqual(called, true);
-});
-```
+1. Why does `createApp(todoService = new TodoService())` make the app easier to test?
+2. Give one thing in your own final project that you would mock in a test, and one thing you wouldn't.
 
 ---
 
-## 🎯 Resetting Mocks
-
-### Reset Between Tests
-
-```javascript
-import { test, mock, afterEach } from 'node:test';
-
-let mockFn;
-
-afterEach(() => {
-  mock.restoreAll();
-});
-
-test('first test', () => {
-  mockFn = mock.fn();
-  mockFn('test');
-  assert.strictEqual(mockFn.mock.calls.length, 1);
-});
-
-test('second test - clean slate', () => {
-  mockFn = mock.fn();
-  mockFn('test');
-  // Starts fresh - still 1 call
-  assert.strictEqual(mockFn.mock.calls.length, 1);
-});
-```
-
----
-
-## 💡 Best Practices
-
-### ✅ DO
-
-- **Mock external dependencies** - APIs, DBs, file system
-- **Keep mocks simple** - Just enough for the test
-- **Reset mocks** - Clean state between tests
-- **Verify interactions** - Check calls and arguments
-- **Mock at boundaries** - Not internal implementation
-
-### ❌ DON'T
-
-- **Over-mock** - Mock everything unnecessarily
-- **Mock internal functions** - Test behavior, not implementation
-- **Share mocks** - Each test should have its own
-- **Forget to verify** - Use the mock data
-
----
-
-## 📋 Mock Patterns Cheat Sheet
-
-```javascript
-// Create mock function
-const mockFn = mock.fn();
-
-// Mock with return value
-const mockFn = mock.fn(() => 'result');
-
-// Spy on method
-mock.method(object, 'methodName');
-
-// Check calls
-mockFn.mock.calls.length
-mockFn.mock.calls[0].arguments
-mockFn.mock.calls[0].result
-
-// Reset all mocks
-mock.restoreAll();
-```
-
----
-
-[← Previous: Async Testing](./04-async-testing.md) | [🏠 Home](../README.md) | [Next: Code Coverage →](./06-coverage.md)
+[← Testing async code and routes](./04-async-testing.md) · [Chapter 12](./01-introduction.md) · [Next: Coverage →](./06-coverage.md)

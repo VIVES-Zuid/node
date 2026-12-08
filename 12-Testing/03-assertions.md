@@ -1,321 +1,87 @@
-# ✅ Assertions
-
-## Chapter 12: Testing with Assert Module
+# Assertions
 
 ---
 
-## 🎯 What are Assertions?
+## `node:assert/strict`
 
-Assertions verify that your code produces expected results.
+Always import the **strict** version: `equal` then means `===`, not `==`.
 
 ```javascript
-import assert from 'node:assert';
-
-// If this is false, test fails
-assert.strictEqual(actualValue, expectedValue);
+import assert from 'node:assert/strict';
 ```
 
-### Types of Assertions
+| Assertion | Passes when | Example |
+|---|---|---|
+| `equal(a, b)` | `a === b` | `assert.equal(res.status, 201)` |
+| `notEqual(a, b)` | `a !== b` | `assert.notEqual(todo.id, other.id)` |
+| `deepEqual(a, b)` | Same structure and values | `assert.deepEqual(todo.tags, ['a', 'b'])` |
+| `ok(value)` | `value` is truthy | `assert.ok(res.body._id)` |
+| `match(string, regex)` | The regex matches | `assert.match(res.text, /not found/)` |
+| `throws(fn, expected)` | `fn()` throws | `assert.throws(() => new Todo(''))` |
+| `rejects(promise, expected)` | The promise rejects | `await assert.rejects(service.load(99))` |
 
-- **Equality** - Compare values
-- **Type** - Check data types
-- **Errors** - Verify exceptions
-- **Objects** - Deep comparisons
-- **Async** - Promise assertions
+Every assertion takes an optional last argument: the message shown when it fails. The lab tests you've been using are full of them.
 
 ---
 
-## 🔍 Equality Assertions
-
-### `strictEqual()` - Exact Equality (===)
+## `equal` or `deepEqual`?
 
 ```javascript
-import assert from 'node:assert';
-
-test('strict equality', () => {
-  assert.strictEqual(2 + 2, 4);
-  assert.strictEqual('hello', 'hello');
-  assert.strictEqual(true, true);
-});
-
-// ❌ This fails - different types
-test('fails with different types', () => {
-  assert.strictEqual(5, '5'); // Error!
-});
+assert.equal({ a: 1 }, { a: 1 });       // fails: two different objects
+assert.deepEqual({ a: 1 }, { a: 1 });   // passes: same content
 ```
 
-### `notStrictEqual()` - Not Equal (!==)
+| Compare | Use |
+|---|---|
+| Numbers, strings, booleans | `equal` |
+| Objects, arrays | `deepEqual` |
+| Only **some** fields of an object | `equal` on each field, or `deepEqual` on a picked part |
 
 ```javascript
-test('not equal', () => {
-  assert.notStrictEqual(5, 10);
-  assert.notStrictEqual('hello', 'world');
-});
+// the response contains createdAt, which changes every time: compare what matters
+assert.equal(res.body.title, 'Learn');
+assert.equal(res.body.completed, false);
 ```
 
 ---
 
-## 🧮 Deep Equality
-
-### `deepStrictEqual()` - Compare Objects/Arrays
+## Testing that something fails
 
 ```javascript
-test('deep equality for objects', () => {
-  const obj1 = { name: 'John', age: 30 };
-  const obj2 = { name: 'John', age: 30 };
-  
-  assert.deepStrictEqual(obj1, obj2); // ✅ Pass
-});
+assert.throws(() => new Todo(''), /Title is required/);
 
-test('deep equality for arrays', () => {
-  const arr1 = [1, 2, 3];
-  const arr2 = [1, 2, 3];
-  
-  assert.deepStrictEqual(arr1, arr2); // ✅ Pass
+assert.throws(() => service.findById(99), {
+  message: 'Todo not found'
 });
+```
 
-test('nested objects', () => {
-  const user1 = {
-    name: 'Alice',
-    address: { city: 'NYC', zip: 10001 }
-  };
-  const user2 = {
-    name: 'Alice',
-    address: { city: 'NYC', zip: 10001 }
-  };
-  
-  assert.deepStrictEqual(user1, user2); // ✅ Pass
-});
+The second argument says **which** error you expect: a regex for the message, or an object with properties to compare. Without it, any error passes, including a `TypeError` from a typo in your test.
+
+For promises, `rejects`, and don't forget `await`:
+
+```javascript
+await assert.rejects(Genre.create({}), { name: 'ValidationError' });
 ```
 
 ---
 
-## 🚨 Error Assertions
+## Common mistakes
 
-### `throws()` - Verify Exceptions
-
-```javascript
-function divide(a, b) {
-  if (b === 0) throw new Error('Division by zero');
-  return a / b;
-}
-
-test('throws error on division by zero', () => {
-  // Check that function throws
-  assert.throws(() => divide(10, 0));
-  
-  // Check error message
-  assert.throws(
-    () => divide(10, 0),
-    { message: 'Division by zero' }
-  );
-  
-  // Check error type
-  assert.throws(
-    () => divide(10, 0),
-    Error
-  );
-});
-```
-
-### `doesNotThrow()` - No Exception Expected
-
-```javascript
-test('does not throw on valid input', () => {
-  assert.doesNotThrow(() => divide(10, 2));
-});
-```
+| Mistake | What happens |
+|---|---|
+| `assert.throws(service.findById(99))` | `findById` runs **before** `throws` gets it, and throws outside the assertion: pass a function, `() => service.findById(99)` |
+| `assert.rejects(promise)` without `await` | The test ends before the promise settles: it passes, whatever happens |
+| `assert.ok(res.body)` | An empty object `{}` is truthy: this checks almost nothing |
+| `assert.equal(todos.length > 0, true)` | Fails with `false !== true`: `assert.ok(todos.length > 0, 'expected todos')` says more |
 
 ---
 
-## 🎯 Truthiness Assertions
+## Check yourself
 
-### `ok()` - Truthy Value
-
-```javascript
-test('truthy values', () => {
-  assert.ok(true);
-  assert.ok(1);
-  assert.ok('hello');
-  assert.ok([1, 2, 3]);
-  assert.ok({ name: 'John' });
-});
-
-test('falsy values fail', () => {
-  // These would fail:
-  // assert.ok(false);
-  // assert.ok(0);
-  // assert.ok('');
-  // assert.ok(null);
-  // assert.ok(undefined);
-});
-```
+1. Why does `assert.equal([1, 2], [1, 2])` fail?
+2. Why is `assert.throws(() => fn())` without a second argument a weak test?
+3. What's wrong with `assert.throws(service.delete(99))`?
 
 ---
 
-## 📊 Array Assertions
-
-```javascript
-test('array contains element', () => {
-  const arr = [1, 2, 3, 4, 5];
-  
-  assert.ok(arr.includes(3));
-  assert.strictEqual(arr.length, 5);
-});
-
-test('array properties', () => {
-  const users = ['Alice', 'Bob', 'Charlie'];
-  
-  assert.strictEqual(users[0], 'Alice');
-  assert.strictEqual(users.length, 3);
-  assert.ok(Array.isArray(users));
-});
-```
-
----
-
-## 🔤 String Assertions
-
-```javascript
-test('string assertions', () => {
-  const str = 'Hello World';
-  
-  assert.ok(str.includes('World'));
-  assert.ok(str.startsWith('Hello'));
-  assert.ok(str.endsWith('World'));
-  assert.strictEqual(str.length, 11);
-});
-
-test('string matching with regex', () => {
-  const email = 'test@example.com';
-  
-  assert.match(email, /@/);
-  assert.match(email, /^[^@]+@[^@]+\.[^@]+$/);
-});
-```
-
----
-
-## 🏗️ Object Assertions
-
-```javascript
-test('object properties', () => {
-  const user = {
-    name: 'Alice',
-    age: 30,
-    email: 'alice@example.com'
-  };
-  
-  assert.strictEqual(user.name, 'Alice');
-  assert.strictEqual(user.age, 30);
-  assert.ok('email' in user);
-  assert.ok(Object.keys(user).length === 3);
-});
-
-test('object structure', () => {
-  const response = {
-    status: 200,
-    data: { id: 1, name: 'Product' }
-  };
-  
-  assert.deepStrictEqual(response, {
-    status: 200,
-    data: { id: 1, name: 'Product' }
-  });
-});
-```
-
----
-
-## 🔄 Promise Assertions
-
-### `rejects()` - Promise Rejection
-
-```javascript
-async function fetchData(id) {
-  if (id < 0) {
-    throw new Error('Invalid ID');
-  }
-  return { id, name: 'Item' };
-}
-
-test('rejects with invalid ID', async () => {
-  await assert.rejects(
-    async () => fetchData(-1),
-    { message: 'Invalid ID' }
-  );
-});
-```
-
-### `doesNotReject()` - Promise Success
-
-```javascript
-test('does not reject with valid ID', async () => {
-  await assert.doesNotReject(async () => fetchData(1));
-});
-```
-
----
-
-## 💡 Common Assertion Patterns
-
-### Testing API Responses
-
-```javascript
-test('API response structure', () => {
-  const response = {
-    status: 200,
-    data: {
-      users: [
-        { id: 1, name: 'Alice' },
-        { id: 2, name: 'Bob' }
-      ]
-    }
-  };
-  
-  assert.strictEqual(response.status, 200);
-  assert.ok(Array.isArray(response.data.users));
-  assert.strictEqual(response.data.users.length, 2);
-  assert.strictEqual(response.data.users[0].name, 'Alice');
-});
-```
-
----
-
-## 📋 Assertion Cheat Sheet
-
-| Assertion | Use Case |
-|-----------|----------|
-| `strictEqual(a, b)` | Exact equality (===) |
-| `deepStrictEqual(a, b)` | Objects/Arrays |
-| `throws(fn)` | Function throws error |
-| `rejects(promise)` | Promise rejects |
-| `ok(value)` | Truthy value |
-| `match(str, regex)` | String pattern |
-
----
-
-## ⚠️ Common Mistakes
-
-```javascript
-// ❌ Using == instead of ===
-test('wrong equality', () => {
-  // assert.equal(5, '5');  // Use strictEqual!
-});
-
-// ❌ Comparing objects with ===
-test('wrong object comparison', () => {
-  const obj1 = { a: 1 };
-  const obj2 = { a: 1 };
-  // assert.strictEqual(obj1, obj2); // Use deepStrictEqual!
-});
-
-// ❌ Forgetting async/await
-test('wrong async test', async () => {
-  // await assert.rejects(...);  // Don't forget await!
-});
-```
-
----
-
-[← Previous: First Test](./02-first-test.md) | [🏠 Home](../README.md) | [Next: Async Testing →](./04-async-testing.md)
+[← The first test](./02-first-test.md) · [Chapter 12](./01-introduction.md) · [Next: Testing async code and routes →](./04-async-testing.md)

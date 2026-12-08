@@ -1,414 +1,163 @@
-# ⏱️ Async Testing
-
-## Chapter 12: Testing Asynchronous Code
+# Testing Async Code and Routes
 
 ---
 
-## 🎯 Why Async Testing?
+## Async tests
 
-Modern Node.js apps are heavily asynchronous:
-
-- 🌐 **API Calls** - HTTP requests
-- 💾 **Database Operations** - Queries and updates
-- 📁 **File I/O** - Reading/writing files
-- ⏰ **Timers** - setTimeout, setInterval
-- 🔄 **Streams** - Data processing
-
-All require async testing!
-
----
-
-## ✨ Testing Promises
-
-### Basic Promise Test
+Make the test function `async` and `await` what you test:
 
 ```javascript
-import { test } from 'node:test';
-import assert from 'node:assert';
-
-async function fetchUser(id) {
-  return { id, name: 'Alice' };
-}
-
-test('fetches user successfully', async () => {
-  const user = await fetchUser(1);
-  assert.strictEqual(user.name, 'Alice');
+test('creates a genre', async () => {
+  const genre = await Genre.create({ name: 'Comedy' });
+  assert.ok(genre._id);
 });
 ```
 
-### Testing Promise Rejection
+The test runner waits for the promise. When it rejects, the test fails.
 
-```javascript
-async function fetchUser(id) {
-  if (id < 0) {
-    throw new Error('Invalid user ID');
-  }
-  return { id, name: 'User' };
-}
-
-test('rejects with invalid ID', async () => {
-  await assert.rejects(
-    async () => fetchUser(-1),
-    { message: 'Invalid user ID' }
-  );
-});
-```
+Forget the `await`, and the test ends before the database answers: it passes, even when the code is broken.
 
 ---
 
-## 🌐 Testing HTTP Requests
+## Testing a route with `supertest`
 
-### Example Service
-
-```javascript
-// userService.js
-export async function getUser(id) {
-  const response = await fetch(`https://api.example.com/users/${id}`);
-  if (!response.ok) {
-    throw new Error('User not found');
-  }
-  return response.json();
-}
-```
-
-### Testing with Mock
+`supertest` sends a request to your app **without** starting a server on a port:
 
 ```javascript
-import { test, mock } from 'node:test';
-import assert from 'node:assert';
-import { getUser } from './userService.js';
+import request from 'supertest';
+import { createApp } from '../../src/app.js';
 
-test('fetches user from API', async () => {
-  // Mock fetch
-  global.fetch = mock.fn(async () => ({
-    ok: true,
-    json: async () => ({ id: 1, name: 'Alice' })
-  }));
-  
-  const user = await getUser(1);
-  
-  assert.strictEqual(user.name, 'Alice');
-  assert.strictEqual(fetch.mock.calls.length, 1);
+test('POST /todos creates a todo', async () => {
+  const app = createApp();
+
+  const res = await request(app)
+    .post('/todos')
+    .send({ title: 'Learn testing' });
+
+  assert.equal(res.status, 201);
+  assert.equal(res.body.title, 'Learn testing');
+  assert.equal(res.body.completed, false);
 });
 ```
 
----
+| Call | Does |
+|---|---|
+| `request(app)` | Wraps the Express app |
+| `.get(url)`, `.post(url)`, `.put(url)`, `.delete(url)` | The method and path |
+| `.send(body)` | A JSON body |
+| `.set('x-auth-token', token)` | A header |
+| `res.status`, `res.body`, `res.text`, `res.headers` | The response |
 
-## 💾 Testing Database Operations
-
-```javascript
-// userRepository.js
-export class UserRepository {
-  constructor(db) {
-    this.db = db;
-  }
-  
-  async findById(id) {
-    const query = 'SELECT * FROM users WHERE id = ?';
-    const [rows] = await this.db.execute(query, [id]);
-    return rows[0];
-  }
-  
-  async create(user) {
-    const query = 'INSERT INTO users (name, email) VALUES (?, ?)';
-    const [result] = await this.db.execute(query, [user.name, user.email]);
-    return { id: result.insertId, ...user };
-  }
-}
-```
+That's why `app.js` and `server.js` are separate (chapter 4): the tests need the app, but not `listen`.
 
 ---
 
-## 🧪 Testing Repository
+## A test per status code
+
+For every route, test the happy path **and** the errors:
 
 ```javascript
-import { test, beforeEach } from 'node:test';
-import assert from 'node:assert';
-import { UserRepository } from './userRepository.js';
+describe('DELETE /todos/:id', () => {
+  test('answers 204 and removes the todo', async () => {
+    const app = createApp();
+    const created = await request(app).post('/todos').send({ title: 'Temp' });
 
-// Mock database
-class MockDb {
-  constructor() {
-    this.users = [];
-    this.nextId = 1;
-  }
-  
-  async execute(query, params) {
-    if (query.includes('SELECT')) {
-      const [id] = params;
-      const user = this.users.find(u => u.id === id);
-      return [[user]];
-    }
-    
-    if (query.includes('INSERT')) {
-      const [name, email] = params;
-      const user = { id: this.nextId++, name, email };
-      this.users.push(user);
-      return [{ insertId: user.id }];
-    }
-  }
-}
+    const res = await request(app).delete(`/todos/${created.body.id}`);
+    assert.equal(res.status, 204);
 
-test('finds user by ID', async () => {
-  const db = new MockDb();
-  db.users = [{ id: 1, name: 'Alice', email: 'alice@example.com' }];
-  
-  const repo = new UserRepository(db);
-  const user = await repo.findById(1);
-  
-  assert.strictEqual(user.name, 'Alice');
-});
-
-test('creates new user', async () => {
-  const db = new MockDb();
-  const repo = new UserRepository(db);
-  
-  const newUser = await repo.create({
-    name: 'Bob',
-    email: 'bob@example.com'
+    const after = await request(app).get(`/todos/${created.body.id}`);
+    assert.equal(after.status, 404);
   });
-  
-  assert.strictEqual(newUser.id, 1);
-  assert.strictEqual(newUser.name, 'Bob');
-});
-```
 
----
-
-## ⏰ Testing with Timers
-
-### Using setTimeout
-
-```javascript
-function delayedGreeting(name) {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve(`Hello, ${name}!`);
-    }, 1000);
-  });
-}
-
-test('returns greeting after delay', async () => {
-  const greeting = await delayedGreeting('Alice');
-  assert.strictEqual(greeting, 'Hello, Alice!');
-});
-```
-
-### Mock Timers (if needed)
-
-```javascript
-import { test, mock } from 'node:test';
-
-test('with mock timers', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  
-  let resolved = false;
-  const promise = delayedGreeting('Bob').then(result => {
-    resolved = true;
-    return result;
-  });
-  
-  // Fast-forward time
-  t.mock.timers.tick(1000);
-  
-  await promise;
-  assert.ok(resolved);
-});
-```
-
----
-
-## 🔄 Testing Async Patterns
-
-### Parallel Operations
-
-```javascript
-async function fetchMultipleUsers(ids) {
-  const promises = ids.map(id => fetchUser(id));
-  return Promise.all(promises);
-}
-
-test('fetches multiple users', async () => {
-  const users = await fetchMultipleUsers([1, 2, 3]);
-  
-  assert.strictEqual(users.length, 3);
-  assert.ok(users.every(u => u.id));
-});
-```
-
-### Sequential Operations
-
-```javascript
-async function processInOrder(items) {
-  const results = [];
-  for (const item of items) {
-    results.push(await processItem(item));
-  }
-  return results;
-}
-
-test('processes items in order', async () => {
-  const results = await processInOrder([1, 2, 3]);
-  assert.deepStrictEqual(results, ['processed-1', 'processed-2', 'processed-3']);
-});
-```
-
----
-
-## 📁 Testing File Operations
-
-```javascript
-import { readFile, writeFile } from 'node:fs/promises';
-import { test, beforeEach, afterEach } from 'node:test';
-import { unlink } from 'node:fs/promises';
-
-const testFile = 'test-data.json';
-
-afterEach(async () => {
-  try {
-    await unlink(testFile);
-  } catch (err) {
-    // File might not exist
-  }
-});
-
-test('writes and reads JSON file', async () => {
-  const data = { name: 'Alice', age: 30 };
-  
-  // Write
-  await writeFile(testFile, JSON.stringify(data));
-  
-  // Read
-  const content = await readFile(testFile, 'utf-8');
-  const parsed = JSON.parse(content);
-  
-  assert.deepStrictEqual(parsed, data);
-});
-```
-
----
-
-## 🎣 Setup and Teardown Hooks
-
-```javascript
-import { describe, test, before, after, beforeEach, afterEach } from 'node:test';
-
-describe('User API', () => {
-  let db;
-  
-  // Runs once before all tests
-  before(async () => {
-    db = await connectToDatabase();
-  });
-  
-  // Runs once after all tests
-  after(async () => {
-    await db.close();
-  });
-  
-  // Runs before each test
-  beforeEach(async () => {
-    await db.clear();
-    await db.seed();
-  });
-  
-  // Runs after each test
-  afterEach(async () => {
-    await db.cleanup();
-  });
-  
-  test('creates user', async () => {
-    const user = await createUser({ name: 'Alice' });
-    assert.strictEqual(user.name, 'Alice');
-  });
-  
-  test('finds user', async () => {
-    await createUser({ name: 'Bob' });
-    const user = await findUser('Bob');
-    assert.strictEqual(user.name, 'Bob');
+  test('answers 404 for an unknown id', async () => {
+    const res = await request(createApp()).delete('/todos/9999');
+    assert.equal(res.status, 404);
   });
 });
 ```
 
+The first test checks the status **and** that the todo is really gone. A route that answers 204 without deleting anything would pass a status-only test.
+
 ---
 
-## ⚠️ Common Async Pitfalls
-
-### ❌ Forgetting await
+## Hooks: setup and cleanup
 
 ```javascript
-// Wrong - test finishes before promise resolves
-test('wrong - no await', () => {
-  const user = fetchUser(1); // Missing await!
-  assert.strictEqual(user.name, 'Alice'); // Fails!
-});
+import { describe, test, before, after, beforeEach } from 'node:test';
 
-// ✅ Correct
-test('correct - with await', async () => {
-  const user = await fetchUser(1);
-  assert.strictEqual(user.name, 'Alice');
+describe('genres API', () => {
+  before(async () => { /* once, before all tests: connect */ });
+  beforeEach(async () => { /* before every test: empty the collections */ });
+  after(async () => { /* once, after all tests: disconnect */ });
+
+  test('...', async () => { ... });
 });
 ```
 
-### ❌ Not Handling Rejections
+| Hook | Typical use |
+|---|---|
+| `before` | Start a database, create the app |
+| `beforeEach` | Start every test from the same state |
+| `afterEach` | Undo what one test did |
+| `after` | Close connections, so the process can exit |
+
+---
+
+## Your own API: an in-memory MongoDB
+
+For your final project, test against a **temporary** database, the way every lab since lab 07 did:
+
+```bash
+npm i -D mongodb-memory-server supertest
+```
 
 ```javascript
-// Wrong - unhandled rejection
-test('wrong - unhandled rejection', async () => {
-  fetchUser(-1); // Missing await and error handling!
+const { describe, test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
+const request = require('supertest');
+const { MongoMemoryServer } = require('mongodb-memory-server');
+const app = require('../src/app');
+const { Genre } = require('../src/models/genre');
+
+let mongo;
+
+before(async () => {
+  mongo = await MongoMemoryServer.create();
+  await mongoose.connect(mongo.getUri());
 });
 
-// ✅ Correct
-test('correct - handling rejection', async () => {
-  await assert.rejects(() => fetchUser(-1));
+beforeEach(async () => {
+  await Genre.deleteMany({});
+});
+
+after(async () => {
+  await mongoose.disconnect();
+  await mongo.stop();
+});
+
+test('GET /api/genres returns all genres', async () => {
+  await Genre.create([{ name: 'Comedy' }, { name: 'Drama' }]);
+
+  const res = await request(app).get('/api/genres');
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.length, 2);
 });
 ```
 
----
+Your real database is never touched, and every run starts empty. The first `npm install` downloads a MongoDB binary once.
 
-## 💡 Best Practices
-
-### ✅ DO
-
-- **Use async/await** - Clearer than callbacks
-- **Test both success and failure** - Happy and sad paths
-- **Clean up resources** - Use afterEach hooks
-- **Mock external dependencies** - Don't hit real APIs
-- **Keep tests fast** - Avoid real delays
-
-### ❌ DON'T
-
-- **Test real external services** - Use mocks
-- **Share async state** - Keep tests isolated
-- **Forget error cases** - Test rejections too
-- **Use actual timers** - Mock when possible
+For protected routes, create a user in the test and use `user.generateAuthToken()` in `.set('x-auth-token', token)`.
 
 ---
 
-## 🎯 Quick Reference
+## Check yourself
 
-```javascript
-// Promise success
-test('async success', async () => {
-  const result = await asyncFunction();
-  assert.ok(result);
-});
-
-// Promise rejection
-test('async rejection', async () => {
-  await assert.rejects(() => asyncFunction());
-});
-
-// Multiple async operations
-test('parallel async', async () => {
-  const [a, b] = await Promise.all([
-    asyncFunc1(),
-    asyncFunc2()
-  ]);
-  assert.ok(a && b);
-});
-```
+1. Why does the DELETE test also send a GET afterwards?
+2. What goes wrong when tests share a database and nothing empties it in `beforeEach`?
+3. Why must `after` disconnect from MongoDB?
 
 ---
 
-[← Previous: Assertions](./03-assertions.md) | [🏠 Home](../README.md) | [Next: Mocking →](./05-mocking.md)
+[← Assertions](./03-assertions.md) · [Chapter 12](./01-introduction.md) · [Next: Mocking →](./05-mocking.md)

@@ -154,16 +154,16 @@ Operational vs programmer errors, custom error classes, async errors in Express 
 
 ### [12. Testing](./12-Testing/01-introduction.md)
 
-The built-in Node.js test runner, unit and integration tests, assertions, mocking and code coverage.
+The built-in Node.js test runner, assertions, testing routes with supertest and an in-memory MongoDB, mocks and dependency injection, coverage and tests that catch bugs.
 
 - [01 - Introduction to Testing](./12-Testing/01-introduction.md)
 - [02 - Writing Your First Test](./12-Testing/02-first-test.md)
 - [03 - Assertions](./12-Testing/03-assertions.md)
-- [04 - Async Testing](./12-Testing/04-async-testing.md)
+- [04 - Testing Async Code & Routes](./12-Testing/04-async-testing.md)
 - [05 - Mocking and Spies](./12-Testing/05-mocking.md)
 - [06 - Code Coverage](./12-Testing/06-coverage.md)
 - [07 - Best Practices](./12-Testing/07-best-practices.md)
-- [08 - Lab Exercise](./12-Testing/08-lab.md)
+- [08 - Lab & Bug Hunt](./12-Testing/08-lab.md)
 
 ### [13. Deployment](./13-Deployment/01-introduction.md)
 
