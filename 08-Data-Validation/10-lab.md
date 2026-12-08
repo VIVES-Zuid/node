@@ -56,7 +56,7 @@ node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
 ## Tips
 
 - Start from the genre router: get it working with MongoDB first (R2–R4), then copy its shape for customers (R5).
-- Keep the Mongoose rules and the Joi rules **identical**: same lengths, same required fields. The tests check both.
+- Keep the Mongoose rules and the Joi rules **identical**: same lengths, same required fields. R1 asks for both.
 - Add every customer endpoint to `requests.http`, including a 400 and a 404.
 - `npm test` uses an in-memory database: you don't need MongoDB running to test, only to run `npm run dev`.
 
