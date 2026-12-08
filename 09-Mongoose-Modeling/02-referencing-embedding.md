@@ -1,228 +1,88 @@
-# 🔗 Referencing & Embedding
-
-> **Understanding the two main data modeling approaches**
+# Referencing & Embedding
 
 ---
 
-## 📊 The Two Approaches
+## Referencing
 
-### 🔗 Referencing (Normalization)
-
-**✅ HIGH Consistency | ❌ LOW Performance**
-
-The author is stored in a **separate collection** and the course only holds the author's `_id`.
+The author lives in its own collection; the course stores only the author's `_id`.
 
 ```javascript
-// Authors collection
-{ _id: ObjectId('64a1...'), name: 'Vives', bio: '...', website: '...' }
+// authors
+{ _id: ObjectId('64a1...'), name: 'Mosh', bio: '...', website: '...' }
 
-// Courses collection — stores only the reference
+// courses
 { _id: ObjectId('64b2...'), name: 'Node.js Course', author: ObjectId('64a1...') }
 ```
 
-**Characteristics:**
-- 📌 Data stored in separate collections
-- 🔄 Single source of truth
-- 🔍 Requires a second query (via `populate()`) to get the full author
-- ✨ Update the author once — every course reflects it automatically
-
-#### Mongoose Schema
-
 ```javascript
-const mongoose = require('mongoose');
-
-const authorSchema = new mongoose.Schema({
+const Author = mongoose.model('Author', new mongoose.Schema({
   name: String,
-  bio:  String,
-});
-const Author = mongoose.model('Author', authorSchema);
+  bio: String
+}));
 
-const courseSchema = new mongoose.Schema({
+const Course = mongoose.model('Course', new mongoose.Schema({
   name: String,
-  author: {
-    type: mongoose.Schema.Types.ObjectId,  // stores the _id
-    ref:  'Author',                        // tells populate() which model to use
-    required: true,
-  },
-});
-const Course = mongoose.model('Course', courseSchema);
+  author: { type: mongoose.Schema.Types.ObjectId, ref: 'Author' }
+}));
 ```
 
-#### Creating & Reading
-
-```javascript
-// --- Create ---
-const author = await Author.create({ name: 'Vives', bio: 'Educational institution' });
-const course = await Course.create({ name: 'Node.js Course', author: author._id });
-
-// --- Read without populate (only gets the ObjectId) ---
-const raw = await Course.findById(course._id);
-console.log(raw.author); // ObjectId('64a1...')
-
-// --- Read WITH populate (replaces the id with the full document) ---
-const full = await Course.findById(course._id).populate('author');
-console.log(full.author.name); // 'Vives'
-console.log(full.author.bio);  // 'Educational institution'
-```
+`ref: 'Author'` tells Mongoose which model the id belongs to, so `populate()` knows where to look (page 4).
 
 ---
 
-### 📦 Embedding Documents (Denormalization)
+## Embedding
 
-**✅ HIGH Performance | ❌ LOW Consistency**
-
-The author's data lives **inside** the course document — no second collection needed.
+The author lives **inside** the course:
 
 ```javascript
-// Courses collection — author is embedded
+// courses
 {
   _id: ObjectId('64b2...'),
   name: 'Node.js Course',
-  author: { name: 'Vives', bio: 'Educational institution' }
+  author: { name: 'Mosh', bio: '...' }
 }
 ```
 
-**Characteristics:**
-- ⚡ Single query retrieves all data — no `populate()` needed
-- 💾 Data duplicated across documents
-- 🔄 If the author's name changes, every course must be updated individually
-- 🚀 Faster read operations
-
-#### Mongoose Schema
-
 ```javascript
-const mongoose = require('mongoose');
+const authorSchema = new mongoose.Schema({ name: String, bio: String });
 
-const courseSchema = new mongoose.Schema({
+const Course = mongoose.model('Course', new mongoose.Schema({
   name: String,
-  author: {        // nested object — no ref, no separate collection
-    name: String,
-    bio:  String,
-  },
-});
-const Course = mongoose.model('Course', courseSchema);
+  author: authorSchema            // a schema, not a model
+}));
 ```
 
-#### Creating & Reading
-
-```javascript
-// --- Create ---
-const course = await Course.create({
-  name: 'Node.js Course',
-  author: { name: 'Vives', bio: 'Educational institution' },
-});
-
-// --- Read (author data is already there — no populate needed) ---
-const found = await Course.findById(course._id);
-console.log(found.author.name); // 'Vives'
-
-// --- Updating the embedded author (must update every course!) ---
-await Course.updateMany(
-  { 'author.name': 'Vives' },
-  { $set: { 'author.name': 'VIVES Hogeschool' } }
-);
-```
+One query returns everything. But if Mosh changes his bio, every course with Mosh embedded must be updated.
 
 ---
 
-## 🎭 Visual Comparison
+## Deciding: three questions
 
-```mermaid
-graph TB
-    subgraph "Referencing (Normalization)"
-    A1[Course Collection] -->|author ObjectId| B1[Author Collection]
-    end
-    
-    subgraph "Embedding (Denormalization)"
-    A2[Course Collection<br/>contains author data]
-    end
-    
-    style A1 fill:#4299e1,stroke:#2c5282,color:#fff
-    style B1 fill:#48bb78,stroke:#2f855a,color:#fff
-    style A2 fill:#ed8936,stroke:#c05621,color:#fff
-```
+| Question | If yes |
+|---|---|
+| Is it read **together with** the parent almost every time? | Embed |
+| Is it **shared** by many parents, and does it change? | Reference |
+| Can it **grow without limit**? | Reference |
 
----
+Examples:
 
-## 🔄 Trade-Off Analysis
+| Data | Choice | Why |
+|---|---|---|
+| The address of an order | Embed | It belongs to that order, and must **not** change when the customer moves |
+| The reviews of a movie (lab 09) | Embed | Read with the movie, limited in number |
+| The author of 50 courses | Reference | Shared, changes on its own |
+| The orders of a customer | Reference | Grows forever |
+| Students and courses (many-to-many) | Reference | Both exist on their own |
 
-### Referencing Advantages
-
-| ✅ Pros | ❌ Cons |
-|---------|---------|
-| Data consistency | Multiple queries needed |
-| Single source of truth | Slower read operations |
-| Easy updates | More complex queries |
-| Less storage used | Requires `populate()` or `$lookup` |
-
-### Embedding Advantages
-
-| ✅ Pros | ❌ Cons |
-|---------|---------|
-| Fast queries | Data duplication |
-| Single query reads | Update complexity |
-| Better performance | Consistency challenges |
-| Simpler code | Larger documents |
+Notice the order address: embedding is sometimes **more correct**, not just faster. It's a snapshot of the moment the order was placed.
 
 ---
 
-## 🤔 Decision Matrix
+## Check yourself
 
-```mermaid
-graph TD
-    A[Need to model data] --> B{Read or<br/>Write heavy?}
-    B -->|Read Heavy| C{Data changes<br/>frequently?}
-    B -->|Write Heavy| D[Referencing]
-    C -->|Yes| D
-    C -->|No| E[Embedding]
-    
-    A --> F{Relationship<br/>cardinality?}
-    F -->|1:Few| E
-    F -->|1:Many| G{Use case?}
-    F -->|Many:Many| D
-    G -->|Mostly reads| E
-    G -->|Many updates| D
-    
-    style E fill:#48bb78,stroke:#2f855a,color:#fff
-    style D fill:#ed8936,stroke:#c05621,color:#fff
-```
+1. A blog post and its comments: embed or reference? Does your answer change for a post with 50,000 comments?
+2. Why should the delivery address of an order be embedded, even though the customer also has an address?
 
 ---
 
-## 💡 Example Use Cases
-
-### 🔗 Use Referencing When:
-
-```javascript
-// User document
-{ _id: ObjectId('u1'), name: 'John' }
-
-// Orders reference the user (can have thousands of orders)
-{ _id: ObjectId('o1'), userId: ObjectId('u1'), total: 49.99 }
-{ _id: ObjectId('o2'), userId: ObjectId('u1'), total: 19.99 }
-
-// Blog post references its comments (unbounded growth)
-{ _id: ObjectId('p1'), title: 'My Post', commentIds: [ObjectId('c1'), ObjectId('c2')] }
-```
-
-### 📦 Use Embedding When:
-
-```javascript
-// User document with embedded address (limited fields, rarely changes)
-{
-  _id: ObjectId('u1'),
-  name: 'John',
-  address: { street: '123 Main St', city: 'Brussels' }
-}
-
-// Product document with embedded specs (fixed structure, always needed together)
-{
-  _id: ObjectId('p1'),
-  name: 'Laptop',
-  specs: { cpu: 'i7', ram: '16GB', storage: '512GB SSD' }
-}
-```
-
----
-
-[← Previous: Introduction](01-intro.md) | [🏠 Home](../README.md) | [Next: Hybrid Approach →](03-hybrid-approach.md)
+[← Introduction](./01-intro.md) · [Chapter 9](./01-intro.md) · [Next: Hybrid approach →](./03-hybrid-approach.md)

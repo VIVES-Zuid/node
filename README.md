@@ -120,9 +120,9 @@ Referencing vs embedding, hybrid approaches, subdocuments and transactions.
 - [04 - Referencing Documents](./09-Mongoose-Modeling/04-referencing-documents.md)
 - [05 - Embedding Documents](./09-Mongoose-Modeling/05-embedding-documents.md)
 - [06 - Arrays of Subdocuments](./09-Mongoose-Modeling/06-arrays-subdocuments.md)
-- [07 - MongoDB ObjectIDs](./09-Mongoose-Modeling/07-objectids.md)
+- [07 - ObjectIds](./09-Mongoose-Modeling/07-objectids.md)
 - [08 - Transactions](./09-Mongoose-Modeling/08-transactions.md)
-- [09 - Recap](./09-Mongoose-Modeling/09-recap.md)
+- [09 - Recap & Exercise](./09-Mongoose-Modeling/09-recap.md)
 - [10 - Lab: Movie Review Database](./09-Mongoose-Modeling/10-lab.md)
 - [11 - Extra Practice](./09-Mongoose-Modeling/11-classroom-lab.md)
 
