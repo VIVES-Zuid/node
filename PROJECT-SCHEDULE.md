@@ -37,9 +37,9 @@ Exam dates, and therefore your deadline (one week before your oral defense), are
 
 | Session | ACS (Tue) | TI (Fri) | Chapter and lab | Project step | Requirements | Endpoints |
 |---|---|---|---|---|---|---|
-| 1 | 2 Feb | 5 Feb | 01 Intro, 02 Modules · labs 01–02 | Think about a domain | — | 0 |
+| 1 | 2 Feb | 5 Feb | 01 Intro, 02 Modules (pages 1–3) · lab 01 | Think about a domain | — | 0 |
 | — | — | — | *No session in the week of 8 February* | | | |
-| 2 | 16 Feb | 19 Feb | 03 npm · lab 03 | Accept the project, choose your domain, set up the repository | P1, P11 | 0 |
+| 2 | 16 Feb | 19 Feb | 02 Modules (pages 4–6), 03 npm · labs 02–03 | Accept the project, choose your domain, set up the repository | P1, P11 | 0 |
 | 3 | 23 Feb | 26 Feb | 04 Express API · lab 04 | First resource: in-memory CRUD with Joi and `.http` requests | P2, P4, P5, P12 | 5 |
 | 4 | 2 Mar | 5 Mar | 05 Middleware · lab 05 | Route modules, configuration, your own middleware | P9, P11 | 5 |
 | 5 | 9 Mar | 12 Mar | 06 Async JS · lab 06 | Design the data model on paper · **Checkpoint 1** | P1, P2, P3 | 5 |
@@ -63,7 +63,7 @@ Exam dates, and therefore your deadline (one week before your oral defense), are
 
 The steps are the same for every group. The dates are for TI and ACS; AO students follow the same order at their own pace.
 
-### Step 1 — Intro and the module system (labs 01, 02)
+### Step 1 — Intro and modules (lab 01)
 
 *ACS Tue 2 Feb · TI Fri 5 Feb*
 
@@ -71,7 +71,7 @@ The steps are the same for every group. The dates are for TI and ACS; AO student
 
 **Can you explain it?** *"What is the difference between `module.exports` and `exports`?"* (Not about your project yet, but you'll use modules everywhere.)
 
-### Step 2 — npm (lab 03)
+### Step 2 — Built-in modules, events, http and npm (labs 02, 03)
 
 *ACS Tue 16 Feb · TI Fri 19 Feb*
 

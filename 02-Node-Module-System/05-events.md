@@ -1,327 +1,154 @@
-# ⚡ Events & EventEmitter
-
-## 🎯 Understanding Events
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Core Concept in Node.js
-
-Events signal that something happened in your application
-
-</div>
+# Events
 
 ---
 
-## 🔔 What is an Event?
+## Something happened
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px;">
+An **event** is a signal that something happened:
 
-An **event** is a signal that something happened in your application.
+- the server received a request
+- a file has been read
+- a connection was opened or closed
 
-### Examples
-
-- 🌐 Web server received a request
-- 📁 File finished reading
-- ⏰ Timer completed
-- 🔌 Connection established
-
-### Response
-
-We need to **listen** for events and **react** accordingly!
-
-</div>
+Much of Node.js works like this: some code **emits** an event, other code **listens** for it and reacts. The `http` server on page 6 is built on exactly this.
 
 ---
 
-## 📚 Events Module
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px;">
-
-### EventEmitter Class
+## `EventEmitter`
 
 ```javascript
-const EventEmitter = require('events');
-```
+const EventEmitter = require('node:events');
+const emitter = new EventEmitter();
 
-**Convention:** Capital letters = Class
-
-A class has:
-- Properties (data)
-- Methods (functions)
-
-</div>
-
-> 📖 [Events Module Docs](https://nodejs.org/dist/latest/docs/api/events.html)
-
----
-
-## 🎬 Creating an EventEmitter
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px;">
-
-### Basic Usage
-
-```javascript
-const EventEmitter = require('events');
-const emitter = new EventEmitter();  // Create object
-
-// Register a listener
-emitter.on('messageLogged', function() {
-    console.log('Listener called');
+emitter.on('messageLogged', () => {        // register a listener
+  console.log('Listener called');
 });
 
-// Emit (raise) an event
-emitter.emit('messageLogged');
+emitter.emit('messageLogged');             // raise the event
 ```
 
-**Output:**
-
-```bash
+```
 Listener called
 ```
 
-</div>
+| Method | Does |
+|---|---|
+| `on(name, listener)` | Call `listener` every time `name` is emitted |
+| `emit(name, ...args)` | Call all listeners of `name`, **right now**, in order |
+| `once(name, listener)` | Like `on`, but only the first time |
+
+`EventEmitter` starts with a capital letter: it's a **class**. You create objects with `new`.
 
 ---
 
-## ⚠️ Order Matters!
+## Order matters
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; border-left: 5px solid #ff9800;">
-
-### Listener MUST Be Registered First
+`emit` calls the listeners that exist **at that moment**:
 
 ```javascript
-// ❌ WRONG: Emitting before registering listener
-emitter.emit('messageLogged');
+emitter.emit('messageLogged');        // no listeners yet: nothing happens
 
-emitter.on('messageLogged', function() {
-    console.log('Listener called');
+emitter.on('messageLogged', () => {
+  console.log('Listener called');     // never printed
 });
-// Nothing happens!
 ```
 
-```javascript
-// ✅ CORRECT: Register listener first
-emitter.on('messageLogged', function() {
-    console.log('Listener called');
-});
-
-emitter.emit('messageLogged');
-// Listener called
-```
-
-</div>
+Register first, emit after.
 
 ---
 
-## 📦 Event Arguments
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px;">
-
-### Sending Data with Events
-
-Sometimes you need to send data along with the event (like ID, URL, etc.)
+## Sending data with an event
 
 ```javascript
-const EventEmitter = require('events');
-const emitter = new EventEmitter();
-
-// Listener receives the argument
-emitter.on('messageLogged', function(arg) {
-    console.log('Listener called', arg);
-});
-
-// Emit with data (object recommended for multiple values)
-emitter.emit('messageLogged', { id: 1, url: 'http://...' });
-```
-
-**Output:**
-
-```bash
-milan@les2〽 node eventargvb.js
-Listener called { id: 1, url: 'http://...' }
-milan@les2〽
-```
-
-### Best Practice
-
-Use an **object** for multiple values instead of separate parameters.
-
-</div>
-
----
-
-## 🏗️ Extending EventEmitter
-
-<div style="background-color: #f3e5f5; padding: 25px; border-radius: 10px;">
-
-### Real-World Pattern
-
-Let's build a Logger class that emits events.
-
-**Problem:** Two separate EventEmitter instances don't communicate!
-
-```javascript
-// app.js
-const EventEmitter = require('events');
-const emitter = new EventEmitter();
-
 emitter.on('messageLogged', (arg) => {
-    console.log('Listener called', arg);
+  console.log('Listener called', arg);
 });
 
-const log = require('./logger');
-log('message'); // Only shows 'message', no event!
+emitter.emit('messageLogged', { id: 1, url: 'http://mylogger.io' });
 ```
+
+```
+Listener called { id: 1, url: 'http://mylogger.io' }
+```
+
+Send **one object** instead of several separate arguments. The listener can then pick what it needs, and you can add a field later without breaking anything:
+
+```javascript
+emitter.on('messageLogged', ({ id }) => console.log(`message ${id}`));
+```
+
+---
+
+## The trap: two emitters
+
+`logger.js` emits, `app.js` listens. A first attempt:
 
 ```javascript
 // logger.js
-const EventEmitter = require('events');
-const emitter = new EventEmitter();  // Different instance!
+const EventEmitter = require('node:events');
+const emitter = new EventEmitter();
 
 function log(message) {
-    console.log(message);
-    emitter.emit('messageLogged', {id: 1, url: 'http//...'});
+  console.log(message);
+  emitter.emit('messageLogged', { id: 1 });
 }
-
 module.exports = log;
 ```
 
-**Problem:** The emitters in `app.js` and `logger.js` are different objects!
+```javascript
+// app.js
+const EventEmitter = require('node:events');
+const emitter = new EventEmitter();
+emitter.on('messageLogged', (arg) => console.log('Listener called', arg));
 
-</div>
+const log = require('./logger');
+log('message');       // prints 'message', but the listener is never called
+```
+
+There are **two** `EventEmitter` objects. `app.js` listens to one, `logger.js` emits on the other.
 
 ---
 
-## ✅ Solution: Create a Custom Class
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; border-left: 5px solid #4caf50;">
-
-### Using ES6 Classes
-
-**logger.js:**
+## The solution: a class that *is* an emitter
 
 ```javascript
-const EventEmitter = require('events');
+// logger.js
+const EventEmitter = require('node:events');
 
-// ES6 Class (PascalCase naming convention)
 class Logger extends EventEmitter {
-    log(message) {
-        // Send HTTP request
-        console.log(message);
-        
-        // Raise event (use 'this' to refer to current instance)
-        this.emit('messageLogged', {id: 1, url: 'http://...'});
-    }
+  log(message) {
+    console.log(message);
+    this.emit('messageLogged', { id: 1, url: 'http://mylogger.io' });
+  }
 }
 
 module.exports = Logger;
 ```
 
-**app.js:**
-
 ```javascript
+// app.js
 const Logger = require('./logger');
 const logger = new Logger();
 
-// Register listener
-logger.on('messageLogged', (arg) => {
-    console.log('Listener called', arg);
-});
-
-// Call the method
+logger.on('messageLogged', (arg) => console.log('Listener called', arg));
 logger.log('message');
 ```
 
-**Output:**
-
-```bash
-milan@les2〽 node app.js
+```
 message
-Listener called { id: 1, url: 'http//...' }
-milan@les2〽
+Listener called { id: 1, url: 'http://mylogger.io' }
 ```
 
-</div>
+`extends EventEmitter` gives `Logger` the methods `on` and `emit`. `this` is the one `logger` object: `app.js` listens on the same object that emits. Lab 02's `Printer` works exactly like this.
 
 ---
 
-## 🎨 How It Works
+## Check yourself
 
-```mermaid
-graph TD
-    A[EventEmitter Base Class] --> B[Logger Class extends EventEmitter]
-    B --> C[Logger Instance]
-    C --> D[Has all EventEmitter methods]
-    C --> E[Can emit events]
-    C --> F[Can register listeners]
-    style B fill:#667eea,stroke:#764ba2,color:#fff
-```
+1. What does `emit` do when nobody listens? Is that an error?
+2. In `Logger`, why `this.emit(...)` and not `emitter.emit(...)`?
+3. Your listener crashes with an exception. Does the code after `this.emit(...)` in `log()` still run? Try it. (Hint: `emit` calls the listeners synchronously.)
 
 ---
 
-## 🔑 Key Concepts
-
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px;">
-
-### Understanding the Pattern
-
-| Concept | Explanation |
-|---------|-------------|
-| **EventEmitter** | Base class for event handling |
-| **extends** | Inherits all functionality from EventEmitter |
-| **emit()** | Raises (triggers) an event |
-| **on()** | Registers a listener (event handler) |
-| **this** | Refers to the current instance |
-
-</div>
-
----
-
-## 💡 Best Practices
-
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px;">
-
-### DO ✅
-
-- Use PascalCase for class names (Logger, not logger)
-- Extend EventEmitter for event-driven classes
-- Register listeners before emitting events
-- Use objects for event data with multiple properties
-- Use arrow functions `() =>` for concise listeners
-
-### DON'T ❌
-
-- Don't create separate EventEmitter instances
-- Don't emit events before registering listeners
-- Don't use too many arguments (use an object instead)
-- Don't forget `this` when emitting from a class
-
-</div>
-
----
-
-## Practice (not graded)
-
-<div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 25px; border-radius: 15px; color: white;">
-
-### Build a Ticket System
-
-Create a `TicketSystem` class that:
-1. Extends EventEmitter
-2. Has a `newTicket(customer, issue)` method
-3. Emits a 'ticketCreated' event with ticket data
-4. Listens for the event in your main app
-5. Logs ticket information when event fires
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 2 Home](./README.md)
-
-[← Previous: Built-in Modules](./04-builtin-modules.md) | [Next: HTTP Module →](./06-http-module.md)
-
-</div>
+[← Built-in modules](./04-builtin-modules.md) · [Chapter 2](./README.md) · [Next: The http module →](./06-http-module.md)

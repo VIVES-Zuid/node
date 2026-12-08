@@ -1,297 +1,87 @@
-# 🌍 Global Objects in Node.js
-
-## 🎯 What are Global Objects?
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px;">
-
-**Global objects** are available everywhere in your application - in all files without needing to import them.
-
-### Example: `console`
-
-```javascript
-console.log('Hello World');
-```
-
-The `console` object is **global** - you can use it anywhere!
-
-</div>
+# Global Objects
 
 ---
 
-## 🔧 VS Code IntelliSense
+## Available everywhere
 
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50;">
-
-💡 **Tip:** VS Code will automatically show you available global objects and their methods as you type!
-
-Start typing `console.` and watch IntelliSense suggest methods like:
-- `console.log()`
-- `console.error()`
-- `console.warn()`
-- `console.table()`
-
-</div>
-
----
-
-## ⏰ Common Global Functions
-
-<div style="background-color: #fff3e0; padding: 20px; border-radius: 10px;">
-
-### Timer Functions
-
-These work in **both Browser and Node.js**:
+Some objects and functions exist in every file, without importing anything:
 
 ```javascript
-// Call function after delay
-setTimeout(() => {
-    console.log('Executed after 2 seconds');
-}, 2000);
-
-// Stop a timeout
-const timer = setTimeout(() => {}, 2000);
-clearTimeout(timer);
-
-// Repeatedly call function
-const interval = setInterval(() => {
-    console.log('Executed every second');
-}, 1000);
-
-// Stop the interval
-clearInterval(interval);
-```
-
-</div>
-
-> 📖 **Full list of globals:** [nodejs.org/api/globals.html](https://nodejs.org/api/globals.html)
-
----
-
-## 🌐 Browser: The `window` Object
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px;">
-
-### In the Browser
-
-Everything global is attached to the `window` object:
-
-```javascript
-// These are equivalent in the browser:
 console.log('Hello');
-window.console.log('Hello');
-
-setTimeout(() => {}, 1000);
-window.setTimeout(() => {}, 1000);
+console.error('Something went wrong');
+console.table([{ id: 1, name: 'Alice' }, { id: 2, name: 'Bob' }]);
 ```
 
-### Variables in Browser
+Timers are global too, in the browser and in Node.js:
+
+```javascript
+const timer = setTimeout(() => console.log('after 2 seconds'), 2000);
+clearTimeout(timer);                     // cancel it
+
+const interval = setInterval(() => console.log('every second'), 1000);
+setTimeout(() => clearInterval(interval), 5000);   // stop after 5 seconds
+```
+
+The complete list is in the [Node.js documentation: globals](https://nodejs.org/api/globals.html).
+
+---
+
+## `window` and `globalThis`
+
+In the browser, globals hang on `window`. Node.js has no `window`; its global object is `globalThis` (older code uses `global`, the same object):
+
+| Browser | Node.js |
+|---|---|
+| `window.console.log('x')` | `globalThis.console.log('x')` |
+| `window.setTimeout(...)` | `globalThis.setTimeout(...)` |
+
+`globalThis` works in both, which is why modern code uses it.
+
+---
+
+## The big difference: variables
+
+In the browser, a `var` at the top level of a script becomes a property of `window`:
 
 ```javascript
 var message = 'test';
-console.log(window.message); // 'test'
+console.log(window.message);    // 'test'
 ```
 
-**Variables declared with `var` are added to the `window` object!**
-
-</div>
-
----
-
-## 🟢 Node.js: The `global` Object
-
-<div style="background-color: #f3e5f5; padding: 25px; border-radius: 10px;">
-
-### No `window` in Node.js!
-
-Node.js has a `global` object instead:
-
-```javascript
-// These are equivalent in Node.js:
-console.log('Hello');
-global.console.log('Hello');
-
-setTimeout(() => {}, 1000);
-global.setTimeout(() => {}, 1000);
-```
-
-</div>
-
----
-
-## ⚠️ Important Difference: Variable Scope
-
-<div style="background-color: #ffebee; padding: 25px; border-radius: 10px; border-left: 5px solid #f44336;">
-
-### In Node.js, variables are NOT added to `global`!
-
-**Create a file `test.js`:**
+In Node.js it doesn't:
 
 ```javascript
 var message = 'test';
-console.log(global.message);
+console.log(globalThis.message);   // undefined
 ```
 
-**Run it:**
-
-```bash
-milan@first-app〽 node test.js
-undefined
-milan@first-app〽
-```
-
-### Why `undefined`?
-
-In Node.js, **variables are scoped to their file** (module), not added to the global object!
-
-</div>
+In Node.js, **every file has its own scope**. A variable declared in `app.js` doesn't exist in `logger.js`.
 
 ---
 
-## 🔒 Scope in Node.js
+## Why that matters
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px;">
-
-### File-Level Scope
-
-```javascript
-// app.js
-var message = 'Hello';
-console.log(message); // ✅ Works
-```
-
-```javascript
-// otherFile.js
-console.log(message); // ❌ ReferenceError: message is not defined
-```
-
-**Variables are limited to the file where they are declared!**
-
-</div>
-
----
-
-## 🎨 JavaScript Global Scope (Browser)
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px;">
-
-### Problem with Browser Global Scope
-
-In traditional JavaScript (browser), functions and variables are added to the global scope:
+In the browser, scripts share one global scope:
 
 ```javascript
 // file1.js
-function sayHello() {
-    console.log('Hello from file1');
-}
+function sayHello() { console.log('from file1'); }
 
 // file2.js
-function sayHello() {  // ⚠️ Overwrites the first one!
-    console.log('Hello from file2');
-}
+function sayHello() { console.log('from file2'); }   // silently replaces the first one
 ```
 
-### The Problem
+With two files that's annoying. With two hundred files and a few libraries, it's unmanageable.
 
-- Different files with **identical declarations** will override each other
-- Hard to maintain large applications
-- Name conflicts are common
-
-</div>
+Node.js solves this with **modules**: every file is a module, everything in it is private, and you choose explicitly what another file may use. That's the rest of this chapter.
 
 ---
 
-## 🧩 The Solution: Modularity
+## Check yourself
 
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white;">
-
-### Why We Need Modules
-
-**Small building blocks = Modules**
-
-Each file becomes a module with its own scope:
-- ✅ Variables are private by default
-- ✅ No naming conflicts
-- ✅ Explicit imports/exports
-- ✅ Better code organization
-
-</div>
+1. You declare `const port = 3000;` in `server.js`. Can `app.js` use `port`? What would you have to do?
+2. Why is it a good thing that a variable doesn't become global by accident?
 
 ---
 
-## 📦 What is a Module?
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px;">
-
-### In Node.js
-
-- Each file is a **module**
-- Variables declared in a file have **scope of that file only**
-- Similar to **private** in Object-Oriented Programming
-- Must be **explicitly exported** to be used elsewhere
-- Every Node app has at least **one main module**
-
-</div>
-
----
-
-## 🔑 Key Takeaways
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e3f2fd;">
-<th style="padding: 15px;">Concept</th>
-<th style="padding: 15px;">Browser</th>
-<th style="padding: 15px;">Node.js</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Global Object</strong></td>
-<td style="padding: 15px;"><code>window</code></td>
-<td style="padding: 15px;"><code>global</code></td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>Variables</strong></td>
-<td style="padding: 15px;">Added to <code>window</code></td>
-<td style="padding: 15px;">NOT added to <code>global</code></td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Scope</strong></td>
-<td style="padding: 15px;">Global by default</td>
-<td style="padding: 15px;">File (module) scoped</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>Functions</strong></td>
-<td style="padding: 15px;">Global if not in module</td>
-<td style="padding: 15px;">Private to file</td>
-</tr>
-</table>
-
----
-
-## 💡 Best Practice
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50;">
-
-### Module-Based Architecture
-
-✅ **DO**: Use modules to organize your code  
-✅ **DO**: Keep variables private unless needed elsewhere  
-✅ **DO**: Explicitly export what's needed  
-❌ **DON'T**: Rely on global scope  
-❌ **DON'T**: Add everything to the global object
-
-</div>
-
----
-
-## 🔜 What's Next?
-
-Now that you understand global objects and scope, let's dive deeper into **how the module system works**!
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 2 Home](./README.md)
-
-[← Previous: Chapter 2 Intro](./README.md) | [Next: Module System Basics →](./02-module-system.md)
-
-</div>
+[Chapter 2](./README.md) · [Next: The module system →](./02-module-system.md)

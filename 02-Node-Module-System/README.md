@@ -1,172 +1,50 @@
-# 📚 Chapter 2: Node Module System
+# Chapter 2: Node Module System
 
-## 📋 Course Rules Reminder
-
-<div style="background-color: #fff3e0; padding: 20px; border-radius: 10px; border-left: 5px solid #ff9800;">
-
-### 🎯 Important Guidelines
-
-✅ **Attendance** - Not mandatory but highly recommended  
-❌ **Remote troubleshooting** - Very difficult, attend class for best support
-
-### 💬 Questions
-
-- **During class** - Always welcome! Ask immediately
-- **After class** - Use the Toledo forum
-- **Stuck?** - Independent research (Google, Stack Overflow, AI tools)
-
-### 📝 Labs
-
-✅ **Complete the lab of every chapter** - Essential for understanding. Accept them via your group's page in [Classroom 50 invites](../classroom50/README.md).
-
-</div>
+How Node.js splits a program into files, the modules that come with it, events, and a web server without any framework.
 
 ---
 
-## 🎯 Chapter Overview
+## What you'll be able to do
 
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Understanding the Node Module System
-
-Learn how to organize your code into reusable modules
-
-</div>
+- Explain why a variable in one file isn't visible in another
+- Export functions and classes from a module and `require` them elsewhere
+- Use the built-in modules `path`, `os` and `fs`
+- Write a class that emits events, and listen to them
+- Build an HTTP server with the `http` module, and explain why we'll switch to Express
 
 ---
 
-## 🤔 Key Questions
+## In class
 
-This chapter answers:
+Chapter 2 is spread over two sessions:
 
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px;">
+| Session | Pages | Time |
+|---|---|---|
+| **1** (with chapter 1) | 1–3: global objects, the module system, your own modules | ~50 min |
+| **2** (with chapter 3) | 4–6: built-in modules, events, the `http` module | ~60 min |
 
-- 🔍 **What are modules?** - Building blocks of Node applications
-- 🎯 **Why do we need them?** - Code organization and reusability
-- 💡 **How do we use them?** - `require()` and `module.exports`
-- 🛠️ **How do we create them?** - Building your own modules
+Session 2:
 
-</div>
-
----
-
-## 📚 Modules We've Seen
-
-You've already encountered some built-in modules:
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e3f2fd;">
-<th style="padding: 15px;">Module</th>
-<th style="padding: 15px;">Purpose</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>os</strong></td>
-<td style="padding: 15px;">Operating system information</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>fs</strong></td>
-<td style="padding: 15px;">File system operations</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>events</strong></td>
-<td style="padding: 15px;">Event handling</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>http</strong></td>
-<td style="padding: 15px;">Create web servers</td>
-</tr>
-</table>
+| Time | What |
+|---|---|
+| 0:00–0:10 | Questions about lab 01 |
+| 0:10–1:10 | Pages 4–6, live: `path`, `os`, `fs`, a `Logger` with events, an HTTP server |
+| 1:10–1:55 | Chapter 3: npm |
+| 1:55–2:00 | What to do at home: labs 02 and 03 |
 
 ---
 
-## 🎯 What You'll Learn
+## Pages
 
-<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin: 20px 0;">
-
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px;">
-
-### 🌍 Global Objects
-- Browser vs Node.js globals
-- Understanding scope
-- The `global` object
-
-</div>
-
-<div style="background-color: #f3e5f5; padding: 20px; border-radius: 10px;">
-
-### 📦 Module System
-- What is a module?
-- Module object
-- Creating modules
-
-</div>
-
-<div style="background-color: #fff3e0; padding: 20px; border-radius: 10px;">
-
-### 🔧 Built-in Modules
-- Path module
-- OS module
-- File System module
-
-</div>
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px;">
-
-### ⚡ Events
-- EventEmitter
-- Event arguments
-- Creating event-driven code
-
-</div>
-
-</div>
+| # | Page | Topic |
+|---|---|---|
+| 1 | [Global objects](./01-global-objects.md) | `console`, timers, `globalThis`, file scope |
+| 2 | [The module system](./02-module-system.md) | The `module` object, the module wrapper, `__dirname` |
+| 3 | [Creating modules](./03-creating-modules.md) | `module.exports`, `require`, export patterns, ES modules |
+| 4 | [Built-in modules](./04-builtin-modules.md) | `path`, `os`, `fs` (sync and async) |
+| 5 | [Events](./05-events.md) | `EventEmitter`, arguments, extending it in a class |
+| 6 | [The `http` module](./06-http-module.md) | A web server with routes and status codes · **Lab 02** |
 
 ---
 
-## 📖 Chapter Slides
-
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px;">
-
-1. **[Global Objects](./01-global-objects.md)** - Understanding global scope in Node.js
-2. **[Module System Basics](./02-module-system.md)** - What modules are and why we need them
-3. **[Creating Custom Modules](./03-creating-modules.md)** - Build and export your own modules
-4. **[Built-in Modules](./04-builtin-modules.md)** - Path, OS, and File System
-5. **[Events & EventEmitter](./05-events.md)** - Working with events
-6. **[HTTP Module](./06-http-module.md)** - Creating web servers
-
-</div>
-
----
-
-## 💡 Key Concepts
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px;">
-
-### Module Benefits
-
-✅ **Encapsulation** - Keep variables and functions private  
-✅ **Reusability** - Use the same code in multiple places  
-✅ **Maintainability** - Easier to update and debug  
-✅ **Organization** - Logical code structure
-
-</div>
-
----
-
-## 🚀 Let's Get Started!
-
-<div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-Ready to master the Node.js module system?
-
-**[Start with Global Objects →](./01-global-objects.md)**
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [← Previous: Chapter 1](../01-Intro/README.md) | [Next Chapter: NPM →](../03-Node-NPM/README.md)
-
-</div>
+[Course home](../README.md) · [← Chapter 1](../01-Intro/README.md) · [Start: Global objects →](./01-global-objects.md)

@@ -1,280 +1,123 @@
-# 🔧 Built-in Node Modules
-
-## 📚 Node.js Core Modules
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Powerful Modules Ready to Use
-
-No installation required!
-
-</div>
+# Built-in Modules
 
 ---
 
-## 📖 Documentation
+## Modules that come with Node.js
 
-<div style="background-color: #fff3e0; padding: 20px; border-radius: 10px; border-left: 5px solid #ff9800;">
+No installation needed. A selection:
 
-### Official Docs
+| Module | For |
+|---|---|
+| `path` | Building and splitting file paths |
+| `os` | Information about the operating system |
+| `fs` | Reading and writing files and folders |
+| `events` | Emitting and listening to events (page 5) |
+| `http` | Web servers (page 6) |
+| `crypto` | Hashing, random values, encryption |
 
-- 📘 [Node.js v25.x API](https://nodejs.org/dist/latest-v25.x/docs/api/)
-- 📘 [Node.js Latest API](https://nodejs.org/docs/latest/api/)
-
-**Note:** Not everything is a module! Some are objects like `Console`.
-
-</div>
-
----
-
-## 🗂️ Important Built-in Modules
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e3f2fd;">
-<th style="padding: 15px;">Module</th>
-<th style="padding: 15px;">Purpose</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>path</strong></td>
-<td style="padding: 15px;">Work with file/directory paths</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>fs</strong></td>
-<td style="padding: 15px;">File system operations</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>os</strong></td>
-<td style="padding: 15px;">Operating system information</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>http</strong></td>
-<td style="padding: 15px;">Create web servers</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>events</strong></td>
-<td style="padding: 15px;">Event handling</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>stream</strong></td>
-<td style="padding: 15px;">Work with streaming data</td>
-</tr>
-</table>
+Everything is in the [Node.js API documentation](https://nodejs.org/docs/latest/api/). Get used to reading it: you may use it in the oral defense.
 
 ---
 
-## 🛤️ Path Module
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px;">
-
-### Working with File Paths
+## `path`
 
 ```javascript
-const path = require("path"); // No ./ for built-in modules!
+const path = require('node:path');
 
-const pathObj = path.parse(__filename);
-console.log(pathObj);
+path.parse(__filename);
+// { root: '/', dir: '/Users/you/app', base: 'test.js', ext: '.js', name: 'test' }
+
+path.join('/users', 'you', 'file.txt');   // '/users/you/file.txt'
+path.basename('/users/you/file.txt');     // 'file.txt'
+path.extname('/users/you/file.txt');      // '.txt'
 ```
 
-**Output:**
-
-```javascript
-{
-  root: '/',
-  dir: '/Users/milan/Dev/first-app/les2',
-  base: 'pathvb.js',
-  ext: '.js',
-  name: 'pathvb'
-}
-```
-
-### Common Path Methods
-
-```javascript
-path.join("/users", "milan", "file.txt"); // Join paths
-path.resolve("file.txt"); // Absolute path
-path.basename("/users/milan/file.txt"); // 'file.txt'
-path.dirname("/users/milan/file.txt"); // '/users/milan'
-path.extname("/users/milan/file.txt"); // '.txt'
-```
-
-</div>
-
-> 📖 [Path Module Docs](https://nodejs.org/dist/latest-v25.x/docs/api/path.html#pathparsepath)
+Why not just `'/users' + '/' + 'file.txt'`? Windows uses `\`, macOS and Linux use `/`. `path.join` uses the right one, and cleans up double slashes and `..`.
 
 ---
 
-## 💻 OS Module
-
-<div style="background-color: #f3e5f5; padding: 25px; border-radius: 10px;">
-
-### System Information
-
-⚠️ **Only works in Node.js, not in browsers!**
+## `os`
 
 ```javascript
-const os = require("os");
+const os = require('node:os');
 
-const totalMemory = os.totalmem();
-const freeMemory = os.freemem();
-const osType = os.type();
-const uptime = os.uptime();
-
-console.log(`Total Memory: ${totalMemory}`);
-console.log(`Free Memory: ${freeMemory}`);
-console.log(`OS Type: ${osType}`);
+console.log(`Total memory: ${os.totalmem()} bytes`);
+console.log(`Free memory: ${os.freemem()} bytes`);
+console.log(`OS type: ${os.type()}`);        // 'Darwin', 'Linux' or 'Windows_NT'
+console.log(`Uptime: ${os.uptime()} seconds`);
 ```
 
-**Output:**
-
-```bash
-milan@les2〽 node osvb.js
-Total Memory: 8589934592
-OS Type: Darwin
-milan@les2〽
-```
-
-### ES6 Template Strings
-
-**Note the backticks!**
-
-```javascript
-// Old way
-console.log("OS type is: " + osType);
-
-// ES6 way (template literal)
-console.log(`OS type is: ${osType}`);
-```
-
-</div>
-
-> 📖 [OS Module Docs](https://nodejs.org/dist/latest-v25.x/docs/api/os.html)
+This is impossible in a browser: a web page may not know how much memory your computer has. Node.js runs **on** the machine, so it can.
 
 ---
 
-## 📁 File System Module
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px;">
-
-### ⚠️ Synchronous vs Asynchronous
-
-The File System module has two versions of most methods:
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #ffebee;">
-<th style="padding: 15px;">❌ Synchronous (Blocking)</th>
-<th style="padding: 15px;">✅ Asynchronous (Non-blocking)</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><code>fs.readdirSync()</code></td>
-<td style="padding: 15px;"><code>fs.readdir()</code></td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;">Blocks thread</td>
-<td style="padding: 15px;">Non-blocking</td>
-</tr>
-<tr>
-<td style="padding: 15px;">Returns data directly</td>
-<td style="padding: 15px;">Uses callback</td>
-</tr>
-</table>
-
-### Synchronous Example (Don't Use!)
+## `fs`: two versions of almost everything
 
 ```javascript
-const fs = require("fs");
-const files = fs.readdirSync("./");
+const fs = require('node:fs');
+
+// Synchronous: waits until it's done
+const files = fs.readdirSync('./');
 console.log(files);
-```
 
-**Output:**
-
-```bash
-['app.js', 'fsvb.js', 'logger.js', 'osvb.js', 'pathvb.js']
-```
-
-</div>
-
----
-
-## ✅ File System: Async (Always Prefer This!)
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; border-left: 5px solid #4caf50;">
-
-### Asynchronous Example
-
-```javascript
-const fs = require("fs");
-
-fs.readdir("./", function (err, files) {
-  if (err) {
-    console.log("Error", err);
-  } else {
-    console.log("Result", files);
-  }
+// Asynchronous: hands the work off and calls you back
+fs.readdir('./', (err, files) => {
+  if (err) return console.log('Error', err);
+  console.log('Result', files);
 });
 ```
 
-### How It Works
+| | `readdirSync` | `readdir` |
+|---|---|---|
+| Returns | The result | Nothing: the result comes in the callback |
+| Blocks the thread | **Yes** | No |
+| Errors | Thrown: use `try/catch` | First parameter of the callback: `err` |
 
-1. **Two parameters:** Path and callback function
-2. **Callback has two parameters:** `err` and `result`
-3. **Only one contains data:** Either error OR result (not both)
+---
 
-**Output:**
+## When is sync OK?
 
-```bash
-milan@les2〽 node fsvb.js
-Result ['app.js', 'fsvb.js', 'logger.js', 'osvb.js', 'pathvb.js']
-milan@les2〽
+Remember the single thread from chapter 1: while `readdirSync` runs, **no other request** gets an answer.
+
+| Situation | Sync? |
+|---|---|
+| A script that runs once (`node build.js`) | Fine |
+| Reading a config file when the server **starts** | Fine |
+| Inside a request handler of a busy server | Avoid: use the async version |
+
+Lab 02 uses `readdirSync` in a request handler to keep it simple. In chapter 6 you'll write the async version with `await`:
+
+```javascript
+const fs = require('node:fs/promises');
+const files = await fs.readdir('./');
 ```
 
-</div>
+---
 
-> 📖 [File System Docs](https://nodejs.org/dist/latest-v25.x/docs/api/fs.html)
+## The error-first callback
+
+Every async function of `fs` follows the same convention: the callback's **first** parameter is the error.
+
+```javascript
+fs.readFile('data.json', 'utf8', (err, data) => {
+  if (err) {
+    console.error('Could not read the file:', err.message);
+    return;
+  }
+  console.log(data);
+});
+```
+
+Either `err` is set, or `data` is: never both. Always check `err` first. Many older Node.js libraries follow this pattern; in chapter 6 you'll see how promises replace it.
 
 ---
 
-## 🎯 Best Practices
+## Check yourself
 
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px;">
-
-### DO ✅
-
-- **Always use async methods** for file operations
-- Check for errors first in callbacks
-- Use `path` module for cross-platform paths
-- Use template literals (backticks) for strings
-
-### DON'T ❌
-
-- Don't use synchronous methods (blocks the thread)
-- Don't ignore error handling
-- Don't hardcode file paths
-- Don't use `+` for string concatenation when template literals work better
-
-</div>
+1. Why does `path.join(__dirname, 'public')` work on Windows and macOS, and `__dirname + '/public'` maybe not?
+2. A route handler reads a 500 MB log file with `readFileSync`. What do the other users notice?
+3. What happens if you forget the `return` after `console.error(...)` in the callback above?
 
 ---
 
-## 🧪 Try It Yourself
-
-<div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 25px; border-radius: 15px; color: white;">
-
-### Practice (not graded)
-
-1. Use `os` module to get system info
-2. Use `path` module to parse a file path
-3. Use `fs` (async) to read files in current directory
-4. Display results using template literals
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 2 Home](./README.md)
-
-[← Previous: Creating Modules](./03-creating-modules.md) | [Next: Events →](./05-events.md)
-
-</div>
+[← Creating modules](./03-creating-modules.md) · [Chapter 2](./README.md) · [Next: Events →](./05-events.md)

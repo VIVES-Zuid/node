@@ -1,310 +1,111 @@
-# 🌐 HTTP Module
-
-## 🎯 Creating Web Servers
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Build Your Own Web Server
-
-With just a few lines of Node.js code!
-
-</div>
+# The `http` Module
 
 ---
 
-## 📚 HTTP Module
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px;">
-
-The `http` module lets you create web servers and handle HTTP requests.
-
-### Key Point
-
-The `http.Server` class **inherits from `net.Server`**, which **inherits from `EventEmitter`**!
-
-This means creating a server creates an EventEmitter!
-
-</div>
-
-> 📖 [HTTP Module Docs](https://nodejs.org/dist/latest-v18.x/docs/api/http.html)
-
----
-
-## 🏗️ Basic Server Setup
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px;">
-
-### Creating a Server
+## A server is an EventEmitter
 
 ```javascript
-const http = require('http');
+const http = require('node:http');
 
-// Create server (it's an EventEmitter!)
 const server = http.createServer();
 
-// Start listening on port 3000
-server.listen(3000);
-console.log('Listening on port 3000 ...');
-```
-
-The server is now running and waiting for connections!
-
-</div>
-
----
-
-## 🔌 Listening for Connection Events
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px;">
-
-### Adding a Connection Listener
-
-```javascript
-const http = require('http');
-const server = http.createServer();
-
-// Listen for 'connection' events
-server.on('connection', (socket) => {
-    console.log('New connection...');
+server.on('connection', () => {
+  console.log('New connection...');
 });
 
-server.listen(3000);
-console.log('Listening on port 3000 ...');
+server.listen(3000, () => console.log('Listening on port 3000...'));
 ```
 
-**Test it:** Open your browser and go to `http://localhost:3000/`
+Open `http://localhost:3000` in the browser: the terminal prints `New connection...`.
 
-**Output:**
-
-```bash
-milan@les2〽 node httpvb.js
-Listening on port 3000 ...
-New connection...
-```
-
-</div>
+`http.Server` extends `net.Server`, which extends `EventEmitter`. Everything from page 5 applies: `connection`, `request` and `close` are just events.
 
 ---
 
-## ✅ Better Approach: Using Callback
+## Handling requests
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; border-left: 5px solid #4caf50;">
-
-### Handle Requests Directly
-
-Instead of listening for 'connection' events, pass a callback to `createServer()`:
+Usually you pass a function to `createServer`. Node.js calls it for every request, with two objects:
 
 ```javascript
-const http = require('http');
-
-// Callback receives request and response objects
 const server = http.createServer((req, res) => {
-    if (req.url === '/') {
-        res.write('Hello World');
-        res.end();
-    }
-    
-    if (req.url === '/api/courses') {
-        res.write(JSON.stringify([1, 2, 3]));
-        res.end();
-    }
-});
-
-server.listen(3000);
-console.log('Listening on port 3000 ...');
-```
-
-</div>
-
----
-
-## 🧪 Testing Your Server
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px;">
-
-### Try These URLs
-
-**Run the server:**
-
-```bash
-milan@les2〽 node httpvb2.js
-Listening on port 3000 ...
-```
-
-**Open in browser:**
-
-| URL | Response |
-|-----|----------|
-| `http://localhost:3000/` | Hello World |
-| `http://localhost:3000/api/courses` | [1,2,3] |
-
-</div>
-
----
-
-## 📝 Understanding the Code
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px;">
-
-### Request & Response Objects
-
-```javascript
-http.createServer((req, res) => {
-    // req = Request object
-    // res = Response object
+  if (req.url === '/') {
+    res.end('Hello World');
+    return;
+  }
+  if (req.url === '/api/courses') {
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify([1, 2, 3]));
+    return;
+  }
+  res.statusCode = 404;
+  res.end('Not found');
 });
 ```
 
-### Request Object (`req`)
+| `req`: the request | `res`: your answer |
+|---|---|
+| `req.url`: `'/api/courses'` | `res.statusCode = 404` |
+| `req.method`: `'GET'`, `'POST'`... | `res.setHeader(name, value)` |
+| `req.headers` | `res.end(body)`: send and finish |
 
-- `req.url` - The URL path requested
-- `req.method` - HTTP method (GET, POST, etc.)
-- `req.headers` - Request headers
-
-### Response Object (`res`)
-
-- `res.write()` - Write response data
-- `res.end()` - End the response
-- `res.statusCode` - Set HTTP status code
-
-</div>
+Always finish with `res.end()`. Without it, the browser keeps waiting until it times out.
 
 ---
 
-## 🎨 Building a Simple API
+## Starting the server only when you run the file
 
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px;">
-
-### Example: RESTful Endpoint
+Lab 02's `webserver.js` ends like this:
 
 ```javascript
-const http = require('http');
+if (require.main === module) {
+  server.listen(4000, () => console.log('Listening on http://localhost:4000'));
+}
 
+module.exports = server;
+```
+
+| Started with | `require.main === module` | Result |
+|---|---|---|
+| `node webserver.js` | `true`: this file is the main module | The server listens on port 4000 |
+| `require('./webserver')` from a test | `false` | Nothing listens; the test starts the server itself |
+
+That's why the tests can start and stop your server without a port conflict. In chapter 4 you'll see the same idea as two files: `app.js` and `server.js`.
+
+---
+
+## A small JSON API
+
+```javascript
 const server = http.createServer((req, res) => {
-    // Set response headers
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    
-    if (req.url === '/') {
-        res.write(JSON.stringify({ message: 'Welcome to the API' }));
-    }
-    else if (req.url === '/api/users') {
-        const users = [
-            { id: 1, name: 'Alice' },
-            { id: 2, name: 'Bob' }
-        ];
-        res.write(JSON.stringify(users));
-    }
-    else {
-        res.writeHead(404);
-        res.write(JSON.stringify({ error: 'Not Found' }));
-    }
-    
-    res.end();
-});
+  res.setHeader('Content-Type', 'application/json');
 
-server.listen(3000);
-console.log('API server running on port 3000');
+  if (req.method === 'GET' && req.url === '/api/users') {
+    res.end(JSON.stringify([{ id: 1, name: 'Alice' }, { id: 2, name: 'Bob' }]));
+  } else if (req.method === 'GET' && req.url.startsWith('/api/users/')) {
+    const id = parseInt(req.url.split('/')[3]);
+    // ... find the user, 404 if not found
+  } else {
+    res.statusCode = 404;
+    res.end(JSON.stringify({ error: 'Not found' }));
+  }
+});
 ```
 
-</div>
+It works. But look at what you have to do yourself: compare methods, split URLs, convert to JSON, set headers, and later read the body of a `POST` in chunks.
 
 ---
 
-## 🚀 Why Use Express Instead?
+## Why Express?
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; border-left: 5px solid #ff9800;">
+| With `http` | With Express (chapter 4) |
+|---|---|
+| `if (req.method === 'GET' && req.url === '/api/users')` | `app.get('/api/users', ...)` |
+| `req.url.split('/')[3]` | `req.params.id` |
+| `JSON.stringify(...)` + `setHeader` | `res.send(object)` |
+| Read the body in chunks yourself | `app.use(express.json())` → `req.body` |
+| One growing `if/else` | One route per endpoint, spread over files |
 
-### The HTTP Module is Low-Level
-
-While the `http` module works, it's quite basic:
-
-**Challenges:**
-- ❌ Manual URL parsing
-- ❌ No built-in routing
-- ❌ Verbose code for complex apps
-- ❌ No middleware support
-
-**Solution: Express.js**
-
-In the next chapters, we'll use **Express.js**, which builds on top of the `http` module and makes everything easier!
-
-</div>
-
----
-
-## 🔑 Key Concepts
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e3f2fd;">
-<th style="padding: 15px;">Concept</th>
-<th style="padding: 15px;">Explanation</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>http.createServer()</strong></td>
-<td style="padding: 15px;">Creates an HTTP server (EventEmitter)</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>server.listen()</strong></td>
-<td style="padding: 15px;">Start listening on a port</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>req</strong></td>
-<td style="padding: 15px;">Request object (incoming data)</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>res</strong></td>
-<td style="padding: 15px;">Response object (outgoing data)</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>res.write()</strong></td>
-<td style="padding: 15px;">Write data to response</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>res.end()</strong></td>
-<td style="padding: 15px;">Finish and send response</td>
-</tr>
-</table>
-
----
-
-## 💡 Best Practices
-
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px;">
-
-### DO ✅
-
-- Always call `res.end()` to finish the response
-- Set appropriate status codes
-- Use JSON for API responses
-- Handle 404 (not found) cases
-- Set proper Content-Type headers
-
-### DON'T ❌
-
-- Don't forget to end the response (browser hangs!)
-- Don't use http module for complex apps (use Express)
-- Don't hardcode ports (use environment variables)
-- Don't expose sensitive errors to clients
-
-</div>
-
----
-
-## 🎯 Chapter 2 Complete!
-
-<div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### What You've Learned
-
-✅ Global objects vs modules  
-✅ Creating and exporting modules  
-✅ Using built-in modules (path, os, fs)  
-✅ Working with events and EventEmitter  
-✅ Building basic HTTP servers
-
-**Next:** Learn about npm and package management!
-
-</div>
+Express is built **on top of** the `http` module: underneath, it's still `http.createServer`.
 
 ---
 
@@ -338,13 +139,14 @@ node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
 **Feedback:** after a few minutes the **Releases** page of your repository shows your score and a PASS/FAIL line per requirement with the reason for each failure. Your teacher can add comments in the **Feedback** pull request.
 <!-- /lab -->
 
+---
+
+## Check yourself
+
+1. What happens in the browser if your handler forgets `res.end()` for one URL?
+2. In lab 02, why must `server.listen` be inside `if (require.main === module)`?
+3. Without Express, how would you know which HTTP method a request used?
 
 ---
 
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 2 Home](./README.md)
-
-[← Previous: Events](./05-events.md) | [Next Chapter: NPM →](../03-Node-NPM/README.md)
-
-</div>
+[← Events](./05-events.md) · [Chapter 2](./README.md) · [Next chapter: npm →](../03-Node-NPM/README.md)
