@@ -6,7 +6,7 @@ Self-study: do this **before** the first session.
 
 ## Install Node.js
 
-Install the current **LTS** version (*Long Term Support*: v24 or later) from [nodejs.org](https://nodejs.org/).
+Install the current **LTS** version (*Long Term Support*) from [nodejs.org](https://nodejs.org/). The labs need at least v22.
 
 | System | Recommended way |
 |---|---|
@@ -25,7 +25,7 @@ npm (the package manager, chapter 3) is installed together with Node.js.
 Open a **new** terminal and run:
 
 ```bash
-node --version     # v24.x.x or later
+node --version     # v22.x.x or later
 npm --version      # 10.x.x or later
 git --version
 ```
@@ -90,7 +90,7 @@ function greet(name) {
 
 ## Checklist
 
-- [ ] `node --version` shows v24 or later
+- [ ] `node --version` shows v22 or later (the current LTS is best)
 - [ ] `npm --version` and `git --version` work
 - [ ] VS Code with at least REST Client
 - [ ] You can open a terminal inside VS Code

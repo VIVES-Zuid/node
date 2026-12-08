@@ -18,7 +18,7 @@ What Node.js is, why it's fast for some jobs and slow for others, and your first
 
 Install the tools at home (page 4), so the session can go to code instead of installers:
 
-- [ ] `node --version` shows v24 or later
+- [ ] `node --version` shows v22 or later (the current LTS is best)
 - [ ] `git --version` works, and you can push to GitHub
 - [ ] VS Code with the **REST Client** extension
 - [ ] You accepted the invitation to the GitHub organization **VivesMDima**
