@@ -1,223 +1,126 @@
-# 🚀 Your First Node.js Application
-
-## 🏗️ Project Setup
-
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px;">
-
-### Creating Your Project
-
-Let's create your first Node.js application step by step:
-
-```bash
-# Create a new directory for your project
-mkdir first-app
-
-# Navigate into the directory
-cd first-app
-
-# Open VS Code in the current directory
-code .
-```
-
-</div>
+# Your First Node.js Application
 
 ---
 
-## 📝 Creating app.js
+## Hello from Node.js
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; border-left: 5px solid #4caf50;">
+```bash
+mkdir first-app
+cd first-app
+code .
+```
 
-### Step 1: Create the File
-
-In VS Code, create a new file called `app.js`
-
-### Step 2: Write Your First Code
+`app.js`:
 
 ```javascript
 function sayHello(name) {
-    console.log('Hello ' + name);
+  console.log(`Hello ${name}`);
 }
 
 sayHello('Vives');
 ```
 
-### Step 3: Run Your Application
-
-Open the integrated terminal (Ctrl + \`) and run:
+Run it in the VS Code terminal:
 
 ```bash
 node app.js
 ```
 
-### Expected Output
-
-```bash
-milan@first-app〽 node app.js
+```
 Hello Vives
-milan@first-app〽
 ```
 
-</div>
+No browser, no HTML page: Node.js reads the file and executes it.
 
 ---
 
-## 🎉 Congratulations!
+## Experiment: `window`
 
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### You Just Ran Your First Node.js Application! 🎊
-
-This simple program demonstrates that you can run JavaScript **outside the browser** using Node.js!
-
-</div>
-
----
-
-## 🧪 Try This Experiment
-
-<div style="background-color: #fff3e0; padding: 20px; border-radius: 10px; border-left: 5px solid #ff9800;">
-
-### Testing Browser-Specific Objects
-
-Add this line to your `app.js`:
+Add one line and run it again:
 
 ```javascript
 console.log(window);
 ```
 
-**Now run the application again:**
-
-```bash
-node app.js
 ```
-
-### What Happens?
-
-```bash
 ReferenceError: window is not defined
 ```
 
-**Why?** 🤔
+`window` is a browser object. Node.js has its own objects instead:
 
-The `window` object only exists in **browsers**, not in Node.js!
-
-This proves that Node.js is a **different runtime environment** from the browser.
-
-</div>
-
----
-
-## 🔍 Understanding the Difference
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e3f2fd;">
-<th style="padding: 15px;">🌐 Browser Environment</th>
-<th style="padding: 15px;">🟢 Node.js Environment</th>
-</tr>
-<tr>
-<td style="padding: 15px; background-color: #fff;">
-
-**Available Objects:**
-```javascript
-window
-document
-navigator
-localStorage
-```
-
-**Purpose:**
-- DOM manipulation
-- User interactions
-- Web APIs
-
-</td>
-<td style="padding: 15px; background-color: #fff;">
-
-**Available Objects:**
-```javascript
-process
-global
-module
-require
-fs (file system)
-```
-
-**Purpose:**
-- File operations
-- Server creation
-- System interactions
-
-</td>
-</tr>
-</table>
+| Browser | Node.js |
+|---|---|
+| `window` | `globalThis` (chapter 2) |
+| `document` | — (there is no page) |
+| `localStorage` | `fs`: real files on disk |
+| — | `process`: the running program (`process.argv`, `process.env`, `process.exit()`) |
+| — | `require`, `module`: the module system (chapter 2) |
 
 ---
 
-## 💡 Code Explanation
+## Input from the terminal: `readline`
 
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px;">
-
-Let's break down the code:
+A browser has `prompt()`. In Node.js you use the built-in module `readline`:
 
 ```javascript
-// 1. Function Declaration
-function sayHello(name) {
-    // 2. Output to console
-    console.log('Hello ' + name);
-}
+const readline = require('node:readline');
 
-// 3. Function Call
-sayHello('Vives');
+const rl = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout
+});
+
+rl.question('What is your name? ', (answer) => {
+  console.log(`Hello ${answer}`);
+  rl.close();
+});
 ```
 
-**Line by Line:**
+- `rl.question()` shows the question and **doesn't wait**: it calls your function when the user presses Enter.
+- That's why `rl.close()` goes **inside** the function. Put it after `rl.question(...)`, and the program closes before the user can type.
 
-| Line | What It Does |
-|------|--------------|
-| `function sayHello(name)` | Declares a function named `sayHello` that accepts one parameter |
-| `console.log('Hello ' + name)` | Prints text to the console (terminal) |
-| `sayHello('Vives')` | Calls the function with the argument `'Vives'` |
-
-</div>
+This is your first asynchronous code: the callback runs *later*. Chapter 6 explains it in detail.
 
 ---
 
-## 🎨 Making It Better
+## Numbers, `%` and checking input
 
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px;">
-
-### Modern JavaScript Syntax
-
-Let's improve our code with **ES6+ features**:
+The answer of `rl.question` is always a **string**:
 
 ```javascript
-// Using arrow function
-const sayHello = (name) => {
-    console.log(`Hello ${name}!`); // Template literal
-}
+const input = '20201010';
 
-sayHello('Vives');
-
-// Even shorter!
-const greet = name => console.log(`Hello ${name}!`);
-greet('Node.js');
+Number(input)            // 20201010
+Number(input) % 7        // 4: the remainder after dividing by 7
+/^\d{8}$/.test(input)    // true: exactly 8 digits
+/^\d{8}$/.test('abc')    // false
 ```
 
-### With JSDoc Documentation
+When something is wrong, tell the operating system with an **exit code**:
 
 ```javascript
-/**
- * Prints a greeting message to the console
- * @param {string} name - The name to greet
- */
-function sayHello(name) {
-    console.log(`Hello ${name}!`);
-}
-
-sayHello('Vives');
+console.log('Invalid input');
+process.exitCode = 1;    // 0 = success, anything else = error
 ```
 
-</div>
+Scripts and test tools look at the exit code to know whether your program succeeded.
+
+---
+
+## Debugging in VS Code
+
+`console.log` gets you far, but the debugger shows everything at once:
+
+1. Click left of a line number to set a **breakpoint** (red dot).
+2. Open the *Run and Debug* view and choose **JavaScript Debug Terminal**.
+3. Run `node app.js` in that terminal: execution stops at the breakpoint.
+4. Hover over variables, or step with `F10` (next line) and `F11` (into a function).
+
+| Error | Cause |
+|---|---|
+| `node: command not found` | Node.js isn't installed, or the terminal is older than the installation |
+| `Cannot find module './app.js'` | You're in the wrong folder: check with `pwd` (Windows: `cd`) |
+| `ReferenceError: x is not defined` | Typo, or the variable is declared in another scope |
 
 ---
 
@@ -252,120 +155,12 @@ node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
 
 ---
 
-## 💡 Learning Points
+## Check yourself
 
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px;">
-
-### What You've Learned
-
-✅ **Running Node.js applications** from the command line  
-✅ **Understanding Node.js runtime** vs browser environment  
-✅ **Basic JavaScript syntax** in Node.js  
-✅ **User input handling** with readline module  
-✅ **Modulus operator** for mathematical operations  
-✅ **Control flow** with switch statements
-
-</div>
+1. Why does `rl.close()` have to be inside the callback of `rl.question()`?
+2. A user types `2020-10-10`. What does `Number('2020-10-10')` give, and how does the lab's regular expression protect you?
+3. What's the difference between `process.exitCode = 1` and `process.exit(1)`? (Hint: try it with a `console.log` after it.)
 
 ---
 
-## 🔧 Debugging Tips
-
-<div style="background-color: #fff3e0; padding: 20px; border-radius: 10px; border-left: 5px solid #ff9800;">
-
-### Common Issues & Solutions
-
-| Problem | Solution |
-|---------|----------|
-| `node: command not found` | Node.js not installed or not in PATH |
-| `Cannot find module 'readline'` | This is a core module, no installation needed |
-| `ReferenceError: variable is not defined` | Check variable spelling and declaration |
-| Output not showing | Make sure you're calling the function |
-
-### Using VS Code Debugger
-
-1. Set a breakpoint (click left of line number)
-2. Press `F5` to start debugging
-3. Step through code with `F10` (Step Over)
-4. Inspect variables in Debug panel
-
-</div>
-
----
-
-## 🎯 Challenge Yourself
-
-<div style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); padding: 25px; border-radius: 15px; color: white;">
-
-### Additional Exercises
-
-Try these to practice:
-
-1. **Modify the program** to use groups 1-7 instead of 0-6
-2. **Add validation** to ensure date is in correct format
-3. **Create a function** that checks if the date is valid
-4. **Add colors** to console output using ANSI codes
-5. **Save group assignments** to a file using the `fs` module
-
-</div>
-
----
-
-## 📚 Additional Resources
-
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px;">
-
-### Want to Learn More?
-
-- 📖 **Node.js Documentation**: [nodejs.org/docs](https://nodejs.org/docs/)
-- 🎥 **Node.js Tutorial for Beginners**: YouTube search
-- 💻 **Practice**: Try modifying the examples
-- 👥 **Forum**: Ask questions on Toledo
-
-</div>
-
----
-
-## ✅ Completion Checklist
-
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px;">
-
-Before moving to the next chapter:
-
-- [ ] ✅ Created and ran `app.js` successfully
-- [ ] ✅ Understood why `window` is not available in Node.js
-- [ ] ✅ Completed the basic lab (group assignment)
-- [ ] ✅ (Optional) Completed Extra 1 with user input
-- [ ] ✅ (Optional) Completed Extra 2 with switch statement
-- [ ] ✅ Pushed your code to GitHub
-
-</div>
-
----
-
-## 🎊 Well Done!
-
-<div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### You've Completed Chapter 1! 🎉
-
-You now understand:
-- ✅ What Node.js is and why it's powerful
-- ✅ How Node.js works (architecture & async)
-- ✅ How to install and set up your environment
-- ✅ How to create and run Node.js applications
-
-**Next Chapter:** We'll dive deeper into Node.js modules and npm! 🚀
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 1 Home](./README.md)
-
-[← Previous: Installation & Setup](./04-installation-setup.md) | [Next Chapter: Node Modules →](../02-Node-Module-System/README.md)
-
-</div>
-
+[← Installation & setup](./04-installation-setup.md) · [Chapter 1](./README.md) · [Next chapter: Node module system →](../02-Node-Module-System/README.md)

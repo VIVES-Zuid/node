@@ -1,108 +1,99 @@
-# 🎓 Course Introduction
+# Course Introduction
 
-## 👨‍🏫 Lecturers
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 10px; color: white;">
-
-**Milan Dima**  
-📧 milan.dima@vives.be
-
-</div>
+Node.js · Milan Dima · milan.dima@vives.be
 
 ---
 
-## 📋 Ground Rules
+## What you'll build
 
-### 📊 Grading
-
-```
-💯 100% Project + Oral Defense Exam
-```
-
-> 📌 **Important:** See Toledo for detailed information about practical organization
-
----
-
-### ❓ Questions & Communication
-
-<table>
-<tr>
-<td style="background-color: #e3f2fd; padding: 15px; border-radius: 5px;">
-
-**📚 Course & Practical Questions**
-
-- Use the **Forum on Toledo**
-- Help each other learn!
-
-</td>
-<td style="background-color: #fff3e0; padding: 15px; border-radius: 5px;">
-
-**🔒 Private Matters**
-
-- Email or Teams
-- Direct communication with lecturers
-
-</td>
-</tr>
-</table>
-
----
-
-### 💡 Best Preparation
+By the end of the semester you have built, tested and deployed your **own REST API** with Node.js, Express and MongoDB: users, login, roles, validation, error handling and tests, live on the internet.
 
 ```mermaid
-graph LR
-    A[👥 Presence] --> D[✅ Success]
-    B[💻 Exercises] --> D
-    C[📖 Study Material] --> D
-    style D fill:#4caf50,stroke:#2e7d32,color:#fff
+flowchart LR
+    A["Node.js<br/>ch. 1–3"] --> B["Express API<br/>ch. 4–6"]
+    B --> C["MongoDB<br/>ch. 7–9"]
+    C --> D["Auth & errors<br/>ch. 10–11"]
+    D --> E["Tests & deploy<br/>ch. 12–13"]
 ```
-
-> 🎯 **Key to Success:** Regular attendance + Active practice = Mastery!
 
 ---
 
-## 🔄 Git Recap
+## How every week works
 
-<div style="background-color: #f5f5f5; padding: 20px; border-left: 4px solid #ff6b6b; border-radius: 5px;">
+| | What | Counts? |
+|---|---|---|
+| **Session** | Theory with live coding, an exercise, the start of the lab | — |
+| **Lab** | A small, autograded assignment on the Vivesbib library API | No: feedback only |
+| **Project step** | The same technique, applied to **your own** API | Yes: it becomes your final project |
 
-### Essential Git Commands
+The lab teaches the technique on code you know. The project step makes you use it on your own. The [project schedule](../PROJECT-SCHEDULE.md) tells you which step belongs to which week.
+
+---
+
+## Grading
+
+Your grade comes from the [final project](../FINAL-PROJECT.md) only:
+
+**project score (out of 20) × your mastery in the oral defense**
+
+In the oral defense (15 minutes, on your own laptop) you answer four questions about your own code and make one small change to it, live.
+
+| Mastery | Final grade |
+|---|---|
+| 90 % or more | Your full project score |
+| 50 % to 90 % | Project score × mastery |
+| Below 50 % | At most 7/20: a fail |
+
+> **A good project you cannot explain is a failed project.**
+
+---
+
+## About AI
+
+You can use AI tools while you develop, like any other tool. But:
+
+- In the **oral defense** there is no AI. You explain and change your own code.
+- Every line you submit can be the subject of a question.
+- The three **checkpoints** during the semester (data model, walkthrough, mock defense) are also without AI. They show you early where you stand.
+
+A useful rule: let AI **explain** things to you, and write the code yourself. If you can't explain a line, it doesn't belong in your project yet.
+
+---
+
+## Questions
+
+| What | Where |
+|---|---|
+| Course content, labs, the project | The **Toledo forum**: someone else probably has the same question |
+| Private matters | Mail or Teams |
+
+When you ask about code, add: what you tried to do, what you expected, what happened, the full error message, and the code.
+
+---
+
+## Git in 30 seconds
+
+You need these every week:
 
 ```bash
-# Initialize a new repository
-git init
-
-# Connect to remote repository
-git remote add origin [URL]
-
-# Stage all changes
-git add .
-
-# Commit your changes
-git commit -m 'eerste commit'
-
-# Push to main branch
-git push origin main
+git clone <url>              # get your repository
+git status                   # what changed?
+git add .                    # stage everything
+git commit -m "Add GET /api/genres"
+git push                     # upload to GitHub
 ```
 
-> ⚠️ **Note:** Some repositories still use `master` instead of `main`
-
-</div>
+Commit **one feature at a time**, with a message that says what it does. Your commit history is part of the final project (P15).
 
 ---
 
 ## Working with Classroom 50
 
-Every chapter ends with a lab. We use **Classroom 50** to hand out the labs and to grade them automatically. Labs give you feedback; they do not count towards your grade.
+Every chapter has a lab. **Classroom 50** hands it out and grades it automatically. Your group has its own classroom: always use the page of your own group in [Classroom 50 invites](../classroom50/README.md).
 
-**Your group has its own classroom.** TI, ACS and AO each have a separate classroom with separate links. Always use the page of your own group in [Classroom 50 invites](../classroom50/README.md).
+**Once:** accept the email invitation to the GitHub organization **VivesMDima**, and install Git and Node.js (see [Installation & Setup](./04-installation-setup.md)).
 
-### Once
-
-1. Accept the email invitation to the GitHub organization **VivesMDima**. Your teacher sends it at the start of the course.
-2. Make sure Git and Node.js are installed (see [Installation & Setup](./04-installation-setup.md)).
-
-### For every lab
+**For every lab:**
 
 1. Open your group's page in [Classroom 50 invites](../classroom50/README.md) and click the accept link of the lab. Classroom 50 creates your own private repository, for example `2627-node-ti-lab04-express-api-<your-username>`.
 2. Clone it and install the packages:
@@ -131,20 +122,8 @@ Every chapter ends with a lab. We use **Classroom 50** to hand out the labs and 
 
 6. After a few minutes your result appears on the **Releases** page of your repository: your score and a PASS/FAIL line per requirement with the reason for each failure. Your teacher can comment in the **Feedback** pull request.
 
-You can submit as often as you like; the latest submission counts. An overview of all labs is in [Labs](../LABS.md).
+You can submit as often as you like; you get feedback on your latest submission. An overview of all labs is in [Labs](../LABS.md).
 
 ---
 
-## 🚀 Ready to Start?
-
-Now that you know the basics, let's dive into **Node.js**!
-
-> 💪 **Remember:** Practice makes perfect. Don't hesitate to ask questions on the forum!
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 1 Home](./README.md) | [Next: What is Node.js →](./02-what-is-nodejs.md)
-
-</div>
+[Chapter 1](./README.md) · [Next: What is Node.js →](./02-what-is-nodejs.md)

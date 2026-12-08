@@ -1,202 +1,82 @@
-# 🟢 What is Node.js?
-
-<div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-## Node.js
-
-**A runtime environment for executing JavaScript code**
-
-✅ Open Source | 🌍 Cross-platform | ⚡ Runtime Environment
-
-</div>
+# What is Node.js?
 
 ---
 
-## 🎯 The Core Concept
+## A runtime for JavaScript
 
-### Running JavaScript Outside the Browser
+**Node.js runs JavaScript outside the browser**: on a server, on your laptop, in a container.
+
+| | Is Node.js... |
+|---|---|
+| a language? | No. The language is JavaScript (or TypeScript). |
+| a framework? | No. Express (chapter 4) is a framework; Node.js is what it runs on. |
+| a runtime? | **Yes.** A program that executes JavaScript and gives it access to files, network and the operating system. |
+
+It's open source, runs on Windows, macOS and Linux, and was created by Ryan Dahl in 2009.
+
+---
+
+## What it's used for
+
+Mostly the **back end**: the part of an application that the user doesn't see.
 
 ```mermaid
-graph LR
-    A[JavaScript Code] --> B[Node.js Runtime]
-    B --> C[Execute Anywhere]
-    C --> D[💻 Server]
-    C --> E[🖥️ Desktop]
-    C --> F[📱 IoT Devices]
-    style B fill:#68d391,stroke:#38a169,color:#000
+flowchart LR
+    W[Web app] -- HTTP --> API[Back end / API<br/>Node.js]
+    M[Mobile app] -- HTTP --> API
+    API --> DB[(Database)]
 ```
 
-> 🔑 **Key Point:** Node.js allows you to run JavaScript (or TypeScript) **outside the browser**
+A web app and a mobile app usually talk to the **same API**. The API checks who you are, validates the input, reads and writes the database, and answers in JSON. That's exactly what you'll build in this course.
 
 ---
 
-## 🏗️ What is it Used For?
+## Where Node.js is strong
 
-### Back-end Services & APIs
+| Kind of application | Example | Why Node.js fits |
+|---|---|---|
+| APIs with many clients | A webshop back end | One process serves many requests at once (page 3) |
+| Real-time | Chat, live notifications, multiplayer | Connections stay open cheaply |
+| Tools | npm, VS Code, build tools | JavaScript developers write their own tools |
+| Prototypes | A first version of a start-up | Fast to build, huge library ecosystem (npm) |
 
-<table style="width: 100%; border-collapse: collapse;">
-<tr>
-<td style="background-color: #e3f2fd; padding: 20px; text-align: center; border-radius: 10px;">
-
-**📱 Web App**
-
-↓
-
-</td>
-<td style="background-color: #fff3e0; padding: 20px; text-align: center; border-radius: 10px;">
-
-**⚙️ Back-end Service**  
-_(API - Application Programming Interface)_
-
-</td>
-<td style="background-color: #f3e5f5; padding: 20px; text-align: center; border-radius: 10px;">
-
-↑
-
-**📲 Mobile App**
-
-</td>
-</tr>
-</table>
+Used in production by, among others, Netflix, PayPal, LinkedIn, Uber and NASA.
 
 ---
 
-## ⭐ Ideal For
+## Case study: PayPal (2013)
 
-<div style="background-color: #f0f9ff; padding: 25px; border-radius: 10px; border: 2px solid #3b82f6;">
+PayPal built the same application twice, in Java and in Node.js, and compared them ([PayPal Tech Blog](https://medium.com/paypal-tech/node-js-at-paypal-4e2d1d08ce4f)):
 
-### 🚀 Highly-scalable Applications
+| | Node.js compared to Java |
+|---|---|
+| Development | About twice as fast, with fewer people |
+| Code | 33 % fewer lines, 40 % fewer files |
+| Requests per second | Double |
+| Average response time | 35 % lower |
 
-- Handle thousands of concurrent connections
-- Efficient resource usage
-
-### 📊 Data-intensive Applications
-
-- Real-time data processing
-- High I/O operations
-
-### ⚡ Real-time Applications
-
-- Chat applications
-- Live notifications
-- Collaborative tools
-
-### 🏃 Agile Development
-
-- Great for prototyping
-- Rapid development cycles
-
-</div>
+Not every project gets these numbers. The point is: for an application that mostly **waits** (for a database, for other services), Node.js is very efficient. Page 3 explains why.
 
 ---
 
-## 🏢 Used in Production By
+## JavaScript everywhere
 
-<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 20px 0;">
+| Where | With |
+|---|---|
+| Front end | React, Vue, Angular |
+| Back end | **Node.js**, Express |
+| Mobile | React Native |
+| Desktop | Electron (VS Code itself is built with it) |
 
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 10px; color: white; text-align: center;">
-💳 <strong>PayPal</strong>
-</div>
-
-<div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 20px; border-radius: 10px; color: white; text-align: center;">
-🎬 <strong>Netflix</strong>
-</div>
-
-<div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); padding: 20px; border-radius: 10px; color: white; text-align: center;">
-🚗 <strong>Uber</strong>
-</div>
-
-<div style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); padding: 20px; border-radius: 10px; color: white; text-align: center;">
-💼 <strong>LinkedIn</strong>
-</div>
-
-<div style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); padding: 20px; border-radius: 10px; color: white; text-align: center;">
-🚀 <strong>NASA</strong>
-</div>
-
-<div style="background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); padding: 20px; border-radius: 10px; color: white; text-align: center;">
-🛒 <strong>eBay</strong>
-</div>
-
-</div>
-
-> And many more: Groupon, Mozilla, Aliexpress...
-
-📚 **Sources:**
-
-- [trio.dev/blog/companies-use-node-js](https://trio.dev/blog/companies-use-node-js)
-- [simform.com/blog/companies-using-nodejs](https://www.simform.com/blog/companies-using-nodejs/)
+One language across the whole stack means you can share code and knowledge between front end and back end.
 
 ---
 
-## 📊 StackOverflow Developer Survey 2025
+## Check yourself
 
-<div style="background-color: #fff4e6; padding: 20px; border-radius: 10px; border-left: 5px solid #ff9800;">
-
-Node.js consistently ranks as one of the **most popular technologies** among professional developers!
-
-🔗 [See the full survey](https://survey.stackoverflow.co/2025/technology/#1-web-frameworks-and-technologies)
-
-</div>
+1. A classmate says "Node.js is a JavaScript framework". Correct them in one sentence.
+2. Name one application you use every day that probably has a Node.js back end. What does its API do?
 
 ---
 
-## 💰 Case Study: PayPal
-
-<div style="background: linear-gradient(to right, #0070ba, #003087); padding: 25px; border-radius: 15px; color: white;">
-
-### Java Spring Application → Node.js Migration
-
-**Results:**
-
-- ✅ Built in **less time** with **fewer developers**
-- 🚀 **35% decrease** in average response time
-- ⚡ **2x faster** page serving
-- 📉 **Reduced codebase** - easier to maintain
-
-</div>
-
-> 📖 **Source:** [engineerbabu.com/blog/node-js-the-rising-technology-behind-paypal](https://engineerbabu.com/blog/node-js-the-rising-technology-behind-paypal/)
-
----
-
-## 🎯 Key Points
-
-```
-✅ Great for prototyping and agile development
-✅ Super fast and highly scalable
-✅ JavaScript everywhere (front-end + back-end)
-✅ Cleaner and more consistent codebase
-✅ Large ecosystem of open-source libraries
-```
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; margin-top: 20px;">
-
-### 🎨 JavaScript Everywhere
-
-Use the **same language** for:
-
-- 🎨 Front-end (React, Vue, Angular)
-- ⚙️ Back-end (Node.js)
-- 📱 Mobile (React Native)
-- 🖥️ Desktop (Electron)
-
-**Result:** More consistent code, easier team collaboration!
-
-</div>
-
----
-
-## 🤔 What's Next?
-
-Now that you understand what Node.js is and why it's powerful, let's explore **how it actually works** under the hood!
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 1 Home](./README.md)
-
-[← Previous: Course Introduction](./01-course-introduction.md) | [Next: Node.js Architecture →](./03-nodejs-architecture.md)
-
-</div>
+[← Course introduction](./01-course-introduction.md) · [Chapter 1](./README.md) · [Next: Node.js architecture →](./03-nodejs-architecture.md)
