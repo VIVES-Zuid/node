@@ -1,162 +1,43 @@
-# ⏱️ Chapter 6: Asynchronous JavaScript
+# Chapter 6: Asynchronous JavaScript
 
-## 🎯 Chapter Overview
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Master Async Programming
-
-Learn callbacks, promises, and async/await
-
-</div>
+Code that waits without blocking: callbacks, promises and `async`/`await`. From chapter 7 on, every database call is asynchronous, so this chapter is the foundation for the rest of the course.
 
 ---
 
-## 🤔 What You'll Learn
+## What you'll be able to do
 
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px; color: #1a1a1a;">
-
-This chapter covers:
-
-- ⏱️ **Synchronous vs Asynchronous** - Blocking vs non-blocking code
-- 📞 **Callbacks** - Traditional async pattern
-- 🔗 **Callback Hell** - Problems with nested callbacks
-- 🎁 **Promises** - Modern async solution
-- ⚡ **Async/Await** - Syntactic sugar for promises
-- 🔄 **Parallel Execution** - Running promises concurrently
-
-</div>
+- Predict the output of code with `setTimeout`, promises and `await`
+- Explain the event loop: the call stack, the queues, and why your callback runs *later*
+- Turn a callback function into one that returns a promise
+- Write `async` functions with `await`, and handle errors with `try`/`catch`
+- Run independent operations in parallel with `Promise.all`
 
 ---
 
-## 🔄 Synchronous vs Asynchronous
+## In class (2 hours)
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+| Time | What |
+|---|---|
+| 0:00–0:10 | Questions about chapter 5 and lab 05 |
+| 0:10–0:35 | Page 1: guess the output, the event loop |
+| 0:35–0:55 | Page 2: callbacks and callback hell, live |
+| 0:55–1:25 | Pages 3–4: promises, then `async`/`await`, the same code three times |
+| 1:25–1:40 | In-class exercise: predict the output (page 4) |
+| 1:40–2:00 | Start lab 06 |
 
-### Key Differences
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e8f5e9;">
-<th style="padding: 15px;">Synchronous</th>
-<th style="padding: 15px;">Asynchronous</th>
-</tr>
-<tr>
-<td style="padding: 15px;">Blocking</td>
-<td style="padding: 15px;">Non-blocking</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;">Waits for each operation</td>
-<td style="padding: 15px;">Continues without waiting</td>
-</tr>
-<tr>
-<td style="padding: 15px;">One at a time</td>
-<td style="padding: 15px;">Multiple operations</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;">Simpler code</td>
-<td style="padding: 15px;">More efficient</td>
-</tr>
-</table>
-
-</div>
+At home: lab 06. Step 5 of your final project: your data model on paper, for **checkpoint 1** (see the [project schedule](../PROJECT-SCHEDULE.md)).
 
 ---
 
-## 🗂️ Chapter Slides
+## Pages
 
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px; color: #1a1a1a;">
-
-1. **[Synchronous vs Asynchronous](./01-sync-vs-async.md)** - Understanding async code
-2. **[Callbacks](./02-callbacks.md)** - Traditional async pattern
-3. **[Promises](./03-promises.md)** - Modern async solution
-4. **[Async/Await](./04-async-await.md)** - Clean async syntax
-
-</div>
+| # | Page | Topic |
+|---|---|---|
+| 1 | [Sync vs async](./01-sync-vs-async.md) | Blocking and non-blocking, the event loop |
+| 2 | [Callbacks](./02-callbacks.md) | Passing a function to call later, callback hell |
+| 3 | [Promises](./03-promises.md) | Creating and consuming promises, chaining, `Promise.all` |
+| 4 | [Async/await](./04-async-await.md) | `async` functions, `try`/`catch`, parallel vs sequential · **Lab 06** |
 
 ---
 
-## 💡 Key Concepts
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e8f5e9;">
-<th style="padding: 15px;">Concept</th>
-<th style="padding: 15px;">Description</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Callback</strong></td>
-<td style="padding: 15px;">Function passed as argument to handle async result</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>Callback Hell</strong></td>
-<td style="padding: 15px;">Deeply nested callbacks (Christmas tree problem)</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Promise</strong></td>
-<td style="padding: 15px;">Object representing eventual completion or failure</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>async/await</strong></td>
-<td style="padding: 15px;">Syntactic sugar making promises look synchronous</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Promise States</strong></td>
-<td style="padding: 15px;">Pending, Fulfilled, Rejected</td>
-</tr>
-</table>
-
----
-
-## 🎯 Learning Objectives
-
-By the end of this chapter, you will:
-
-<div style="background-color: #fff3e0; padding: 20px; border-radius: 10px; color: #1a1a1a;">
-
-✅ Understand synchronous vs asynchronous code  
-✅ Work with callbacks for async operations  
-✅ Recognize and solve callback hell  
-✅ Create and consume promises  
-✅ Use async/await for clean async code  
-✅ Handle errors in async code  
-✅ Run promises in parallel with Promise.all()  
-✅ Choose the right async pattern
-
-</div>
-
----
-
-## 🛠️ Common Async Operations
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### When to Use Async Code
-
-- 🗄️ **Database queries** - Reading/writing data
-- 🌐 **HTTP requests** - API calls
-- 📁 **File operations** - Reading/writing files
-- ⏱️ **Timers** - setTimeout, setInterval
-- 👤 **User input** - Waiting for events
-
-All these operations take time and shouldn't block the program!
-
-</div>
-
----
-
-## 🚀 Let's Get Started!
-
-<div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-Ready to master async JavaScript?
-
-**[Start with Sync vs Async →](./01-sync-vs-async.md)**
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [← Previous: Chapter 5](../05-Middleware/README.md) | [Next Chapter: MongoDB →](../07-MongoDB/README.md)
-
-</div>
+[Course home](../README.md) · [← Chapter 5](../05-Middleware/README.md) · [Start: Sync vs async →](./01-sync-vs-async.md)

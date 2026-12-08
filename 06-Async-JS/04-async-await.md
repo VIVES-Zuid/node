@@ -1,410 +1,161 @@
-# ⚡ Async/Await
-
-## 🎯 Syntactic Sugar for Promises
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Clean Async Syntax
-
-Make promises look synchronous
-
-</div>
+# Async/Await
 
 ---
 
-## 📖 What is Async/Await?
+## Promises that read like normal code
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Definition
-
-**Async/Await** is syntactic sugar built on top of Promises that makes asynchronous code look and behave more like synchronous code.
-
-### Benefits
-
-✅ Cleaner, more readable code  
-✅ Looks like synchronous code  
-✅ Easier to understand  
-✅ Similar to C# async/await  
-✅ Built on promises (not a replacement!)
-
-### Key Keywords
-
-- `async` - Declares an async function
-- `await` - Waits for a promise to resolve
-
-</div>
-
----
-
-## 🔄 From Promises to Async/Await
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### With Promises
+The promise chain:
 
 ```javascript
 getUser(1)
-    .then(user => getRepositories(user.gitHubUsername))
-    .then(repos => getCommits(repos[0]))
-    .then(commits => console.log('Commits', commits))
-    .catch(err => console.log('Error', err.message));
+  .then((user) => getRepositories(user.gitHubUsername))
+  .then((repos) => getCommits(repos[0]))
+  .then((commits) => console.log(commits))
+  .catch((err) => console.log('Error', err.message));
 ```
 
-### With Async/Await
-
-```javascript
-const user = await getUser(1);
-const repos = await getRepositories(user.gitHubUsername);
-const commits = await getCommits(repos[0]);
-console.log(commits);
-```
-
-✨ Looks like synchronous code!
-
-</div>
-
----
-
-## 🏗️ Creating Async Functions
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### The async Keyword
-
-`await` can only be used inside an `async` function:
+The same, with `async`/`await`:
 
 ```javascript
 async function displayCommits() {
+  try {
     const user = await getUser(1);
     const repos = await getRepositories(user.gitHubUsername);
     const commits = await getCommits(repos[0]);
     console.log(commits);
+  } catch (err) {
+    console.log('Error', err.message);
+  }
 }
 
 displayCommits();
 ```
 
-### Rules
-
-⚠️ `await` must be inside an `async` function  
-⚠️ `async` functions always return a Promise
-
-</div>
+It looks synchronous, but it isn't: underneath, it's still promises.
 
 ---
 
-## 🔍 How Await Works
+## The rules
 
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+| Keyword | Means |
+|---|---|
+| `async function` | This function returns a **promise**, always |
+| `await promise` | Pause **this function** until the promise settles; give me the value, or throw the error |
 
-### Understanding await
-
-```javascript
-const user = await getUser(1);
-```
-
-**What await does:**
-1. Waits for the promise to resolve
-2. Gets the resolved value
-3. Assigns it to the variable
-
-### Without await
-
-```javascript
-const user = getUser(1);  // user is a Promise!
-console.log(user);  // Promise { <pending> }
-```
-
-### With await
-
-```javascript
-const user = await getUser(1);  // user is the actual value!
-console.log(user);  // { id: 1, gitHubUsername: 'MilanVives' }
-```
-
-</div>
+- `await` only works inside an `async` function (or at the top level of an ES module).
+- `await` pauses the **function**, not Node.js. While it waits, the event loop runs other code: other requests, other timers.
 
 ---
 
-## 📝 Complete Async/Await Example
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Full Code
+## An async function returns a promise
 
 ```javascript
-console.log('Before');
-
-async function displayCommits() {
-    const user = await getUser(1);
-    const repos = await getRepositories(user.gitHubUsername);
-    const commits = await getCommits(repos[0]);
-    console.log(commits);
+async function getAnswer() {
+  return 42;
 }
 
-displayCommits();
+const x = getAnswer();
+console.log(x);                 // Promise { 42 }: not 42!
 
-console.log('After');
+getAnswer().then((v) => console.log(v));   // 42
 
-function getUser(id) {
-    return new Promise((resolve, reject) => {
-        setTimeout(() => {
-            console.log('Reading a user from database...');
-            resolve({ id: id, gitHubUsername: 'MilanVives' });
-        }, 2000);
-    });
-}
-
-// ... other promise functions ...
+const y = await getAnswer();    // 42, inside another async function
 ```
 
-**Output:**
-```
-Before
-After
-Reading a user from database...
-Calling Github API...
-Getting commits...
-[ 'commit1', 'commit2', 'commit3' ]
-```
-
-</div>
+That's why you need `await` (or `.then`) every time you call an `async` function, including your own.
 
 ---
 
-## ❌ Error Handling with Try/Catch
+## Errors: `try`/`catch`
 
-<div style="background-color: #ffebee; padding: 25px; border-radius: 10px; border-left: 5px solid #f44336; color: #1a1a1a;">
-
-### The Problem
-
-With promises we had `.catch()`, but there's no `.catch()` with async/await!
-
-### Solution: try/catch Block
+A rejected promise becomes a thrown error at the `await`:
 
 ```javascript
-async function displayCommits() {
-    try {
-        const user = await getUser(1);
-        const repos = await getRepositories(user.gitHubUsername);
-        const commits = await getCommits(repos[0]);
-        console.log(commits);
-    }
-    catch (err) {
-        console.log('Error', err.message);
-    }
-}
-
-displayCommits();
-```
-
-**Benefits:**
-- Catches errors from any await
-- Traditional error handling
-- Clean and readable
-
-</div>
-
----
-
-## 🆚 Comparison: All Three Approaches
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Callbacks (Old Way)
-
-```javascript
-getUser(1, function(user) {
-    getRepositories(user.gitHubUsername, (repos) => {
-        getCommits(repos[0], (commits) => {
-            console.log(commits);
-        });
-    });
-});
-```
-
-### Promises (Better)
-
-```javascript
-getUser(1)
-    .then(user => getRepositories(user.gitHubUsername))
-    .then(repos => getCommits(repos[0]))
-    .then(commits => console.log(commits))
-    .catch(err => console.log(err));
-```
-
-### Async/Await (Best!)
-
-```javascript
-async function display() {
-    try {
-        const user = await getUser(1);
-        const repos = await getRepositories(user.gitHubUsername);
-        const commits = await getCommits(repos[0]);
-        console.log(commits);
-    } catch (err) {
-        console.log(err);
-    }
+async function notify() {
+  try {
+    const customer = await getCustomer(1);
+    await sendEmail(customer.email);
+  } catch (err) {
+    console.log('Could not notify:', err.message);
+  }
 }
 ```
 
-</div>
+Without `try`/`catch`, the promise returned by `notify()` is rejected. If nobody handles that, it's an *unhandled rejection*: Node.js prints the error and **stops the process** (exit code 1). On a server, that's every user gone. Chapter 11 shows how Express handles this for you.
 
 ---
 
-## 🎯 Async Functions Return Promises
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Important Fact
-
-`async` functions **always** return a Promise!
+## Sequential or parallel?
 
 ```javascript
-async function getName() {
-    return 'Milan';
-}
+// Sequential: 2 s + 2 s = 4 s
+const reposAnn = await getRepositories('ann');
+const reposBob = await getRepositories('bob');
 
-const result = getName();
-console.log(result);  // Promise { 'Milan' }
-```
-
-### To Get the Value
-
-```javascript
-getName().then(name => console.log(name));  // Milan
-
-// Or with await
-const name = await getName();
-console.log(name);  // Milan
-```
-
-</div>
-
----
-
-## 🔄 Parallel Execution with Async/Await
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Sequential (Slow)
-
-```javascript
-const user = await getUser(1);        // Wait 2s
-const repos = await getRepositories();  // Wait 2s
-// Total: 4 seconds
-```
-
-### Parallel (Fast)
-
-```javascript
-const userPromise = getUser(1);
-const reposPromise = getRepositories();
-
-const user = await userPromise;
-const repos = await reposPromise;
-// Total: 2 seconds (both run simultaneously)
-```
-
-### Even Better with Promise.all()
-
-```javascript
-const [user, repos] = await Promise.all([
-    getUser(1),
-    getRepositories()
+// Parallel: both start immediately, 2 s in total
+const [reposAnn2, reposBob2] = await Promise.all([
+  getRepositories('ann'),
+  getRepositories('bob')
 ]);
 ```
 
-</div>
+| Use | When |
+|---|---|
+| `await` one after the other | The next step **needs** the previous result (user → repos → commits) |
+| `await Promise.all([...])` | The steps are **independent** |
+
+A classic mistake: `await` inside a `for` loop over 100 independent items. It works, but takes 100 times as long as it needs to.
 
 ---
 
-## 💡 Best Practices
+## In an Express route
 
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #1a1a1a;">
+From chapter 7 on, almost every route looks like this:
 
-### Async/Await Guidelines
+```javascript
+router.get('/:id', async (req, res) => {
+  const genre = await Genre.findById(req.params.id);
+  if (!genre) return res.status(404).send('The genre with the given ID was not found.');
+  res.send(genre);
+});
+```
 
-✅ **DO:**
-- Use async/await for new code
-- Always wrap await in try/catch
-- Use async functions
-- Use Promise.all() for parallel operations
-- Keep async functions focused
-
-❌ **DON'T:**
-- Use await in non-async functions
-- Forget error handling
-- Make everything sequential (use Promise.all!)
-- Mix async/await with .then()/.catch()
-- Use await in loops (use Promise.all instead)
-
-</div>
+The handler is `async`, so you can `await` the database. While one request waits for MongoDB, Express serves the others.
 
 ---
 
-## 🚨 Common Mistakes
+## Common mistakes
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; border-left: 5px solid #ff9800; color: #1a1a1a;">
-
-### Mistake 1: Forgetting async
-
-```javascript
-// ❌ ERROR!
-function getData() {
-    const result = await fetchData();  // SyntaxError!
-}
-```
-
-```javascript
-// ✅ CORRECT
-async function getData() {
-    const result = await fetchData();
-}
-```
-
-### Mistake 2: No Error Handling
-
-```javascript
-// ❌ Errors will crash the app
-async function getData() {
-    const result = await fetchData();
-}
-```
-
-```javascript
-// ✅ Always handle errors
-async function getData() {
-    try {
-        const result = await fetchData();
-    } catch (err) {
-        console.log(err);
-    }
-}
-```
-
-</div>
+| Mistake | Symptom |
+|---|---|
+| `await` in a function without `async` | `SyntaxError: await is only valid in async functions` |
+| Forgetting `await` | You get `Promise { <pending> }` instead of the value, or `genre.name` is `undefined` |
+| No `try`/`catch` and no `.catch` | Unhandled rejection: the process stops |
+| `await` in a loop over independent items | Correct, but far too slow |
 
 ---
 
-## 🎯 Chapter 6 Complete!
+## In-class exercise: predict the output
 
-<div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
+10 minutes, on paper first, then run it.
 
-### What You've Learned
+```javascript
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-✅ Synchronous vs Asynchronous code  
-✅ Callbacks and callback hell  
-✅ Promises and promise chains  
-✅ Creating and consuming promises  
-✅ Async/await syntax  
-✅ Error handling with try/catch  
-✅ Parallel execution with Promise.all()
+async function main() {
+  console.log('A');
+  await wait(100);
+  console.log('B');
+}
 
-**Next:** Learn MongoDB for data persistence!
+console.log('1');
+main();
+console.log('2');
+setTimeout(() => console.log('3'), 0);
+Promise.resolve().then(() => console.log('4'));
+```
 
-</div>
+Then: change one line so that `2` is printed **after** `B`.
 
 ---
 
@@ -441,17 +192,12 @@ node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
 
 ---
 
-## Code from the Lessons
+## Check yourself
 
-[MilanVives/NodeLes6](https://github.com/MilanVives/NodeLes6): practice converting callbacks to promises to async/await.
-
+1. Why does `console.log(getAnswer())` print `Promise { 42 }` and not `42`?
+2. In lab 06, `notifyCustomer` takes 12 seconds. Could `getTopBooks` run in parallel with `getCustomer`? Should it? (Read R5.)
+3. What happens to the other users of your API when one request's `await` waits 3 seconds for the database? And when one request runs a `for` loop for 3 seconds?
 
 ---
 
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 6 Home](./README.md)
-
-[← Previous: Promises](./03-promises.md) | [Next Chapter: MongoDB →](../07-MongoDB/README.md)
-
-</div>
+[← Promises](./03-promises.md) · [Chapter 6](./README.md) · [Next chapter: MongoDB →](../07-MongoDB/README.md)

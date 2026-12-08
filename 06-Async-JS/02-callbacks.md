@@ -1,196 +1,74 @@
-# 📞 Callbacks
-
-## 🎯 Traditional Async Pattern
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Callback Functions
-
-The original way to handle async operations
-
-</div>
+# Callbacks
 
 ---
 
-## 📖 What is a Callback?
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Definition
-
-A **callback** is a function passed as an argument to another function, to be executed when an async operation completes.
-
-```javascript
-function doSomething(callback) {
-    // Do async work...
-    callback(result);  // Call the callback with result
-}
-```
-
-### Why Callbacks?
-
-Since async operations don't return immediately, we need a way to handle the result **when it's ready**.
-
-</div>
-
----
-
-## 🔧 Basic Callback Example
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Simple Callback
+## The problem: the result comes later
 
 ```javascript
 console.log('Before');
-
-getUser(1, function(user) {
-    console.log('User', user);
-});
-
+const user = getUser(1);
+console.log(user);        // undefined
 console.log('After');
 
-function getUser(id, callback) {
-    setTimeout(() => {
-        console.log('Reading a user from database...');
-        callback({ id: id, gitHubUsername: 'MilanVives' });
-    }, 2000);
+function getUser(id) {
+  setTimeout(() => {
+    console.log('Reading a user from the database...');
+    return { id, gitHubUsername: 'ann' };    // returns from the arrow function, not from getUser
+  }, 2000);
 }
 ```
 
-**Output:**
-```
-Before
-After
-Reading a user from database...
-User { id: 1, gitHubUsername: 'MilanVives' }
-```
+`getUser` returns **before** the user is read. The `return` inside the timer goes nowhere.
 
-</div>
+Three ways to get the result out: **callbacks**, **promises** and **async/await**. Same problem, three generations of solutions.
 
 ---
 
-## 🔗 Chaining Async Operations
+## A callback
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Multiple Async Calls
-
-Often we need to chain async operations:
-
-1. Get user from database
-2. Get repositories from GitHub
-3. Get commits from repository
-
-```javascript
-function getRepositories(username) {
-    return ['repo1', 'repo2', 'repo3'];
-}
-```
-
-### With Callbacks
-
-```javascript
-function getRepositories(username, callback) {
-    setTimeout(() => {
-        console.log('Calling Github API...');
-        callback(['repo1', 'repo2', 'repo3']);
-    }, 2000);
-}
-```
-
-</div>
-
----
-
-## 🔄 Nested Callbacks
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Chaining Example
+Pass a function that `getUser` calls when the result is ready:
 
 ```javascript
 console.log('Before');
-
-getUser(1, function(user) {
-    getRepositories(user.gitHubUsername, (repos) => {
-        console.log('Repos', repos);
-    });
+getUser(1, (user) => {
+  console.log('User', user);
 });
-
 console.log('After');
 
 function getUser(id, callback) {
-    setTimeout(() => {
-        console.log('Reading a user from database...');
-        callback({ id: id, gitHubUsername: 'MilanVives' });
-    }, 2000);
-}
-
-function getRepositories(username, callback) {
-    setTimeout(() => {
-        console.log('Calling Github API...');
-        callback(['repo1', 'repo2', 'repo3']);
-    }, 2000);
+  setTimeout(() => {
+    console.log('Reading a user from the database...');
+    callback({ id, gitHubUsername: 'ann' });
+  }, 2000);
 }
 ```
 
-**Output:**
 ```
 Before
 After
-Reading a user from database...
-Calling Github API...
-Repos [ 'repo1', 'repo2', 'repo3' ]
+Reading a user from the database...
+User { id: 1, gitHubUsername: 'ann' }
 ```
 
-</div>
+You've already used callbacks: `rl.question` (chapter 1), `fs.readdir` and `emitter.on` (chapter 2).
 
 ---
 
-## 🎄 Callback Hell (Christmas Tree Problem)
+## One thing after another
 
-<div style="background-color: #ffebee; padding: 25px; border-radius: 10px; border-left: 5px solid #f44336; color: #1a1a1a;">
-
-### The Problem
-
-Adding more async operations creates deeply nested code:
+Get the user, then their repositories, then the commits of the first repository. Each step needs the result of the previous one:
 
 ```javascript
-getUser(1, function(user) {
-    getRepositories(user.gitHubUsername, (repos) => {
-        getCommits(repos[0], (commits) => {
-            console.log('Commits', commits);
-        });
+getUser(1, (user) => {
+  getRepositories(user.gitHubUsername, (repos) => {
+    getCommits(repos[0], (commits) => {
+      console.log(commits);
     });
+  });
 });
 ```
 
-### Even Worse with More Operations
-
-```javascript
-getUser(1, function(user) {
-    getRepositories(user.gitHubUsername, (repos) => {
-        getCommits(repos[0], (commits) => {
-            getDetails(commits[0], (details) => {
-                // Keep nesting... 🎄
-            });
-        });
-    });
-});
-```
-
-This is called **"Callback Hell"** or the **"Christmas Tree Problem"**!
-
-</div>
-
----
-
-## 🆚 Synchronous vs Callback Hell
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### How It Could Look (Synchronous)
+The synchronous version would look like this:
 
 ```javascript
 const user = getUser(1);
@@ -199,175 +77,63 @@ const commits = getCommits(repos[0]);
 console.log(commits);
 ```
 
-✅ Clean, readable, easy to understand
+---
 
-### How It Actually Looks (Callbacks)
+## Callback hell
+
+Add error handling and two more steps:
 
 ```javascript
-getUser(1, function(user) {
-    getRepositories(user.gitHubUsername, (repos) => {
-        getCommits(repos[0], (commits) => {
-            console.log(commits);
+getUser(1, (err, user) => {
+  if (err) return console.error(err);
+  getRepositories(user.gitHubUsername, (err, repos) => {
+    if (err) return console.error(err);
+    getCommits(repos[0], (err, commits) => {
+      if (err) return console.error(err);
+      getAuthor(commits[0], (err, author) => {
+        if (err) return console.error(err);
+        sendEmail(author.email, (err) => {
+          if (err) return console.error(err);
+          console.log('Done');
         });
+      });
     });
+  });
 });
 ```
 
-❌ Nested, harder to read, callback hell
-
-</div>
+Every step goes one level deeper, and every level repeats the same error check. This shape is called **callback hell**, or the *pyramid of doom*. It's hard to read, hard to change, and easy to get wrong.
 
 ---
 
-## 📝 Complete Callback Hell Example
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Full Code
+## Flattening with named functions
 
 ```javascript
-console.log('1. Before');
+getUser(1, handleUser);
 
-getUser(1, function(user) {
-    getRepositories(user.gitHubUsername, (repos) => {
-        getCommits(repos[0], (commits) => {
-            console.log('Commits', commits);
-        });
-    });
-});
-
-console.log('3. After');
-
-function getUser(id, callback) {
-    setTimeout(() => {
-        console.log('2. Reading user from DB...');
-        callback({ id: id, gitHubUsername: 'MilanVives' });
-    }, 2000);
+function handleUser(user) {
+  getRepositories(user.gitHubUsername, handleRepositories);
 }
 
-function getRepositories(username, callback) {
-    setTimeout(() => {
-        console.log('4. Calling Github API...');
-        callback(['repo1', 'repo2', 'repo3']);
-    }, 2000);
+function handleRepositories(repos) {
+  getCommits(repos[0], handleCommits);
 }
 
-function getCommits(repo, callback) {
-    setTimeout(() => {
-        console.log('5. Getting commits...');
-        callback(['commit1', 'commit2', 'commit3']);
-    }, 2000);
+function handleCommits(commits) {
+  console.log(commits);
 }
 ```
 
-</div>
+Flatter, but now the flow is spread over four functions, and you jump around to follow it. It helps a bit; promises help a lot.
 
 ---
 
-## 🛠️ Solution 1: Named Functions
+## Check yourself
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Replace Anonymous with Named Functions
-
-Instead of:
-```javascript
-getCommits(repos[0], (commits) => {
-    console.log(commits);
-});
-```
-
-Create named function:
-```javascript
-function displayCommits(commits) {
-    console.log(commits);
-}
-
-getCommits(repos[0], displayCommits);
-```
-
-⚠️ **Note:** No `()` after `displayCommits`!
-
-### Benefits
-
-- Less nesting
-- More readable
-- Reusable functions
-- Easier to debug
-
-</div>
+1. Why does `const user = getUser(1)` give `undefined` in the first example?
+2. In the error-first convention, what's the first parameter of a callback, and why first?
+3. Lab 06's `getCustomer(id, callback)` waits 4 seconds. What would `const c = getCustomer(1)` contain?
 
 ---
 
-## 🎁 Solution 2: Promises (Preview)
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### A Better Way
-
-```javascript
-getUser(1)
-    .then(user => getRepositories(user.gitHubUsername))
-    .then(repos => getCommits(repos[0]))
-    .then(commits => console.log('Commits', commits))
-    .catch(err => console.log('Error', err.message));
-```
-
-✅ Flat structure  
-✅ Easy to read  
-✅ Better error handling
-
-We'll learn about Promises in the next slide!
-
-</div>
-
----
-
-## 💡 Best Practices
-
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #1a1a1a;">
-
-### Callback Guidelines
-
-✅ **DO:**
-- Use named functions to avoid deep nesting
-- Handle errors in callbacks
-- Keep callbacks simple and focused
-
-❌ **DON'T:**
-- Nest callbacks more than 2-3 levels deep
-- Forget to handle errors
-- Use callbacks for new code (use Promises instead!)
-
-### Modern Recommendation
-
-Use **Promises** or **async/await** instead of callbacks for new projects!
-
-</div>
-
----
-
-## 🎯 Key Takeaways
-
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px; color: #1a1a1a;">
-
-### Callbacks Summary
-
-- **Callback** = Function passed to handle async result
-- Callbacks execute **after** async operation completes
-- **Callback Hell** = Deeply nested callbacks
-- Makes code hard to read and maintain
-- **Named functions** can help reduce nesting
-- **Promises** are the modern solution
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 6 Home](./README.md)
-
-[← Previous: Sync vs Async](./01-sync-vs-async.md) | [Next: Promises →](./03-promises.md)
-
-</div>
+[← Sync vs async](./01-sync-vs-async.md) · [Chapter 6](./README.md) · [Next: Promises →](./03-promises.md)

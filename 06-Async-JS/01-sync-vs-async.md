@@ -1,292 +1,123 @@
-# ⏱️ Synchronous vs Asynchronous
-
-## 🎯 Understanding Async Programming
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Blocking vs Non-Blocking Code
-
-The foundation of Node.js performance
-
-</div>
+# Synchronous vs Asynchronous
 
 ---
 
-## 📖 Synchronous Code
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Blocking Execution
-
-**Synchronous** = Code executes line by line, waiting for each operation to complete.
+## Synchronous: one line after the other
 
 ```javascript
-console.log('First');
-console.log('Second');
-console.log('Third');
+console.log('Before');
+const user = { id: 1, name: 'Ann' };
+console.log(user);
+console.log('After');
 ```
 
-**Output:**
 ```
-First
-Second
-Third
+Before
+{ id: 1, name: 'Ann' }
+After
 ```
 
-✅ Predictable order  
-❌ Blocks execution
-
-</div>
+Each line waits until the previous one is done. That's fine, as long as no line has to **wait** for something slow.
 
 ---
 
-## ⚡ Asynchronous Code
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Non-Blocking Execution
-
-**Asynchronous** = Code doesn't wait for operations to complete.
-
-### Example with setTimeout()
+## Guess the output
 
 ```javascript
 console.log('Before');
 
 setTimeout(() => {
-    console.log('Simulated DB call...');
+  console.log('Reading a user from the database...');
 }, 2000);
 
 console.log('After');
 ```
 
-**What's the output?**
-
-</div>
+Before you run it: in which order do the three lines appear?
 
 ---
 
-## 🤔 Guess the Output
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Will it be?
+## The answer
 
 ```
 Before
-Simulated DB call...
 After
+Reading a user from the database...      (2 seconds later)
 ```
 
-### ❌ NO! Actual output:
+`setTimeout` doesn't wait. It **schedules** the function for later, and returns immediately. `console.log('After')` runs right away.
 
-```bash
-milan@async-test〽 node index.js
-Before
-After
-Simulated DB call...
-```
-
-The setTimeout doesn't block!
-
-</div>
+That's **asynchronous** code: you start something, go on with other work, and get called back when it's done. Database queries, reading files and HTTP requests all work like this in Node.js.
 
 ---
 
-## 🔍 Analyzing setTimeout()
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Function Breakdown
+## Even with 0 milliseconds
 
 ```javascript
-setTimeout(
-    () => { console.log('Simulated DB call...'); },
-    2000
-);
+console.log('A');
+setTimeout(() => console.log('B'), 0);
+console.log('C');
 ```
 
-**Two arguments:**
+```
+A
+C
+B
+```
 
-1. **Callback function** - Code to execute later
-   ```javascript
-   () => { console.log('Simulated DB call...'); }
-   ```
-
-2. **Delay in milliseconds** - 2000 ms = 2 seconds
-   ```javascript
-   2000
-   ```
-
-### What setTimeout Does
-
-Schedules a function to be executed **after** a delay, without blocking!
-
-</div>
+`B` comes last, even with a delay of 0. Why? Because of the **event loop**.
 
 ---
 
-## 🔄 How Async Works
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Execution Flow
+## The event loop
 
 ```mermaid
-graph TD
-    A[console.log 'Before'] --> B[setTimeout scheduled]
-    B --> C[console.log 'After']
-    C --> D[Wait 2 seconds...]
-    D --> E[Execute callback]
-    E --> F[console.log 'Simulated DB call...']
-    style B fill:#ffa726,stroke:#f57c00,color:#000
-    style E fill:#66bb6a,stroke:#43a047,color:#fff
+flowchart LR
+    S["Call stack<br/>(your code, one thing at a time)"] -- "setTimeout, fs, db" --> W["Node.js / OS<br/>(waits in the background)"]
+    W -- "done: callback" --> Q["Queue"]
+    Q -- "only when the stack is empty" --> S
 ```
 
-**Key Point:** The program doesn't wait for setTimeout!
+1. Your code runs on the **call stack**, one function at a time.
+2. A slow operation (timer, file, database) is handed to Node.js, which waits **outside** your code.
+3. When it's done, its callback is put in a **queue**.
+4. The event loop moves callbacks from the queue to the stack, but **only when the stack is empty**.
 
-</div>
+So `B` waits until `console.log('C')` and the rest of the file are done, even with a delay of 0. Remember the waiter from chapter 1: he finishes what he's doing before picking up the next dish.
 
 ---
 
-## 🎯 Real-World Example
+## Why it matters for a server
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Why Async Matters
-
-**Synchronous (Blocking):**
 ```javascript
-const data = readFromDatabase();  // Takes 2 seconds - BLOCKS!
-console.log(data);
-// Nothing else can run during these 2 seconds
-```
-
-**Asynchronous (Non-Blocking):**
-```javascript
-readFromDatabase((data) => {
-    console.log(data);  // Runs when ready
+app.get('/api/genres', async (req, res) => {
+  const genres = await Genre.find();   // 50 ms in the database
+  res.send(genres);
 });
-// Other code continues immediately
-console.log('Other work...');
 ```
 
-### Benefits
+During those 50 ms, the single thread is **free**: it handles other requests. 100 requests that each wait 50 ms don't take 5 seconds; they take a little more than 50 ms.
 
-✅ Better performance  
-✅ Handle multiple operations  
-✅ Responsive applications  
-✅ Efficient resource usage
+If the database call were synchronous, every request would block the server for 50 ms, and the 100th client would wait 5 seconds.
 
-</div>
-
----
-
-## 📊 Sync vs Async Comparison
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e8f5e9;">
-<th style="padding: 15px;">Aspect</th>
-<th style="padding: 15px;">Synchronous</th>
-<th style="padding: 15px;">Asynchronous</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Execution</strong></td>
-<td style="padding: 15px;">Sequential</td>
-<td style="padding: 15px;">Concurrent</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>Blocking</strong></td>
-<td style="padding: 15px;">Yes</td>
-<td style="padding: 15px;">No</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Performance</strong></td>
-<td style="padding: 15px;">Slower</td>
-<td style="padding: 15px;">Faster</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>Complexity</strong></td>
-<td style="padding: 15px;">Simple</td>
-<td style="padding: 15px;">More complex</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Use Case</strong></td>
-<td style="padding: 15px;">Quick operations</td>
-<td style="padding: 15px;">I/O, API calls, timers</td>
-</tr>
-</table>
+| | Sync | Async |
+|---|---|---|
+| While waiting | The thread does nothing | The thread serves other requests |
+| 100 requests × 50 ms of waiting | ~5 s for the last one | ~50 ms for all |
 
 ---
 
-## 🚀 Node.js is Asynchronous
+## Check yourself
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; border-left: 5px solid #ff9800; color: #1a1a1a;">
-
-### Why Node.js Uses Async
-
-Node.js is built for I/O-heavy operations:
-- Database queries
-- File system operations
-- HTTP requests
-- Network operations
-
-### Single-Threaded Event Loop
-
-Node.js uses a single thread but handles multiple operations through:
-- **Event Loop** - Manages async operations
-- **Non-blocking I/O** - Doesn't wait for operations
-- **Callbacks/Promises** - Handle results when ready
-
-This makes Node.js **extremely efficient** for web servers!
-
-</div>
+1. Predict the output:
+   ```javascript
+   setTimeout(() => console.log('1'), 100);
+   setTimeout(() => console.log('2'), 0);
+   console.log('3');
+   ```
+2. A `while` loop runs for 3 seconds right after `setTimeout(fn, 0)`. When does `fn` run? Why?
+3. Explain in your own words why `setTimeout(fn, 0)` doesn't run `fn` immediately.
 
 ---
 
-## 💡 Best Practices
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #1a1a1a;">
-
-### When to Use Async
-
-✅ **DO use async for:**
-- Database operations
-- API calls
-- File I/O
-- Network requests
-- Timers
-
-❌ **DON'T use async for:**
-- Simple calculations
-- Variable assignments
-- Array operations (unless huge datasets)
-
-</div>
-
----
-
-## 🎯 Key Takeaways
-
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px; color: #1a1a1a;">
-
-### Remember
-
-- **Synchronous** = Blocking, waits for completion
-- **Asynchronous** = Non-blocking, continues execution
-- **setTimeout()** schedules code to run later
-- Async code doesn't execute in written order
-- Node.js is built for asynchronous operations
-- Async makes applications **fast and responsive**
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 6 Home](./README.md)
-
-[← Previous: Chapter 6 Intro](./README.md) | [Next: Callbacks →](./02-callbacks.md)
-
-</div>
+[Chapter 6](./README.md) · [Next: Callbacks →](./02-callbacks.md)

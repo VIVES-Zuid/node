@@ -1,478 +1,158 @@
-# 🎁 Promises
-
-## 🎯 Modern Async Solution
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Promise Objects
-
-The better way to handle async operations
-
-</div>
+# Promises
 
 ---
 
-## 📖 What is a Promise?
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Definition
-
-A **Promise** is an object representing the eventual completion (or failure) of an asynchronous operation and its resulting value.
-
-### Promise States
-
-A Promise can be in one of three states:
-
-1. **Pending** ⏳ - Initial state, operation not yet complete
-2. **Fulfilled** ✅ - Operation completed successfully
-3. **Rejected** ❌ - Operation failed with an error
-
-### Advantages
-
-✅ Better than callbacks for async code  
-✅ Chainable with `.then()`  
-✅ Error handling with `.catch()`  
-✅ Avoids callback hell
-
-</div>
-
----
-
-## 🏗️ Creating a Promise
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Basic Promise Structure
-
-```javascript
-const p = new Promise((resolve, reject) => {
-    // Async code here
-});
-```
-
-**Two parameters:**
-- `resolve` - Function to call on success
-- `reject` - Function to call on failure
-
-### Example: Success
-
-```javascript
-const p = new Promise((resolve, reject) => {
-    // Async work
-    resolve(1);  // Success!
-});
-```
-
-### Example: Failure
-
-```javascript
-const p = new Promise((resolve, reject) => {
-    reject(new Error('Something went wrong'));
-});
-```
-
-⚠️ **Best practice:** Use `Error` object, not string
-
-</div>
-
----
-
-## 📥 Consuming a Promise
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Using .then() and .catch()
-
-```javascript
-const p = new Promise((resolve, reject) => {
-    resolve(1);
-});
-
-p.then(result => console.log('Result', result));
-```
-
-**Output:**
-```
-Result 1
-```
-
-### With setTimeout (More Realistic)
-
-```javascript
-const p = new Promise((resolve, reject) => {
-    setTimeout(() => {
-        resolve(1);
-    }, 2000);
-});
-
-p.then(result => console.log('Result', result));
-```
-
-**Output (after 2 seconds):**
-```
-Result 1
-```
-
-</div>
-
----
-
-## ❌ Handling Errors
-
-<div style="background-color: #ffebee; padding: 25px; border-radius: 10px; border-left: 5px solid #f44336; color: #1a1a1a;">
-
-### Using reject() and .catch()
-
-```javascript
-const p = new Promise((resolve, reject) => {
-    setTimeout(() => {
-        reject(new Error('message'));
-    }, 2000);
-});
-
-p
-    .then(result => console.log('Result', result))
-    .catch(err => console.log('Error', err.message));
-```
-
-**Output:**
-```
-Error message
-```
-
-### Error Object Properties
-
-```javascript
-err.message  // "message"
-err.stack    // Stack trace
-```
-
-</div>
-
----
-
-## 🔄 Promise Lifecycle
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### State Transitions
+## A promise is an object for a future result
 
 ```mermaid
-graph LR
-    A[Pending ⏳] --> B[Fulfilled ✅]
-    A --> C[Rejected ❌]
-    B --> D[resolve result]
-    C --> E[reject error]
-    style A fill:#ffd54f,stroke:#fbc02d,color:#000
-    style B fill:#81c784,stroke:#66bb6a,color:#fff
-    style C fill:#e57373,stroke:#f44336,color:#fff
+stateDiagram-v2
+    [*] --> Pending: new Promise(...)
+    Pending --> Fulfilled: resolve(value)
+    Pending --> Rejected: reject(error)
 ```
 
-**Important:**
-- Starts as **Pending**
-- Either becomes **Fulfilled** or **Rejected**
-- Once settled, state cannot change
-- You write the logic for resolve/reject
+| State | Means |
+|---|---|
+| **pending** | The operation is still running |
+| **fulfilled** | It succeeded: there is a value |
+| **rejected** | It failed: there is an error |
 
-</div>
+A promise changes state **once**. Instead of passing a callback **into** a function, the function gives you a promise **back**, and you decide what to do with it.
 
 ---
 
-## 🔄 Converting Callbacks to Promises
+## Creating a promise
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+```javascript
+const p = new Promise((resolve, reject) => {
+  setTimeout(() => {
+    const ok = true;
+    if (ok) resolve({ id: 1, name: 'Ann' });
+    else reject(new Error('User not found'));
+  }, 2000);
+});
+```
 
-### Before (Callback)
+You get two functions: call `resolve(value)` on success, `reject(error)` on failure. Always reject with an `Error` object: it carries a message **and** a stack trace.
+
+---
+
+## Consuming a promise
+
+```javascript
+p
+  .then((user) => console.log('User', user))
+  .catch((err) => console.log('Error', err.message));
+```
+
+| Method | Runs when |
+|---|---|
+| `.then(fn)` | The promise is fulfilled: `fn` gets the value |
+| `.catch(fn)` | The promise is rejected: `fn` gets the error |
+| `.finally(fn)` | Either way: for cleanup |
+
+---
+
+## From a callback to a promise
+
+Before:
 
 ```javascript
 function getUser(id, callback) {
-    setTimeout(() => {
-        console.log('Reading a user from database...');
-        callback({ id: id, gitHubUsername: 'MilanVives' });
-    }, 2000);
+  setTimeout(() => {
+    callback({ id, gitHubUsername: 'ann' });
+  }, 2000);
 }
 ```
 
-### After (Promise)
+After:
 
 ```javascript
 function getUser(id) {
-    return new Promise((resolve, reject) => {
-        setTimeout(() => {
-            console.log('Reading a user from database...');
-            resolve({ id: id, gitHubUsername: 'MilanVives' });
-        }, 2000);
-    });
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve({ id, gitHubUsername: 'ann' });
+    }, 2000);
+  });
 }
 ```
 
-**Key Change:** Return a Promise instead of calling callback!
+1. Remove the `callback` parameter.
+2. `return new Promise(...)` around the body.
+3. Replace `callback(result)` with `resolve(result)`.
 
-</div>
+That's exactly R1–R3 of lab 06.
 
 ---
 
-## 🔗 Chaining Promises
+## Chaining: from pyramid to list
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+Every `.then` returns a **new** promise. Return a promise from it, and the next `.then` waits for it:
 
-### From Callback Hell to Promise Chain
-
-**Callback Hell:**
-```javascript
-getUser(1, function(user) {
-    getRepositories(user.gitHubUsername, (repos) => {
-        getCommits(repos[0], (commits) => {
-            console.log('Repos', repos);
-        });
-    });
-});
-```
-
-**Promise Chain:**
 ```javascript
 getUser(1)
-    .then(user => getRepositories(user.gitHubUsername))
-    .then(repos => getCommits(repos[0]))
-    .then(commits => console.log('Commits', commits))
-    .catch(err => console.log('Error', err.message));
+  .then((user) => getRepositories(user.gitHubUsername))
+  .then((repos) => getCommits(repos[0]))
+  .then((commits) => console.log('Commits', commits))
+  .catch((err) => console.log('Error', err.message));
 ```
 
-✅ Flat structure  
-✅ Much more readable  
-✅ Single `.catch()` handles all errors
-
-</div>
+No nesting, and **one** `.catch` handles an error in any step. Compare it with the pyramid on the previous page.
 
 ---
 
-## 📝 Complete Promise Example
+## Parallel: `Promise.all`
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Full Code
+Independent operations don't need to wait for each other:
 
 ```javascript
-console.log('Before');
-
-getUser(1)
-    .then(user => getRepositories(user.gitHubUsername))
-    .then(repos => getCommits(repos[0]))
-    .then(commits => console.log('Commits', commits))
-    .catch(err => console.log('Error', err.message));
-
-console.log('After');
-
-function getUser(id) {
-    return new Promise((resolve, reject) => {
-        setTimeout(() => {
-            console.log('Reading a user from database...');
-            resolve({ id: id, gitHubUsername: 'MilanVives' });
-        }, 2000);
-    });
-}
-
-function getRepositories(username) {
-    return new Promise((resolve, reject) => {
-        setTimeout(() => {
-            console.log('Calling Github API...');
-            resolve(['repo1', 'repo2', 'repo3']);
-        }, 2000);
-    });
-}
-
-function getCommits(repo) {
-    return new Promise((resolve, reject) => {
-        setTimeout(() => {
-            console.log('Getting commits...');
-            resolve(['commit1', 'commit2', 'commit3']);
-        }, 2000);
-    });
-}
-```
-
-</div>
-
----
-
-## ⚡ Parallel Promises with Promise.all()
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Running Promises Concurrently
-
-```javascript
-const p1 = new Promise((resolve) => {
-    setTimeout(() => {
-        console.log('Async operation 1...');
-        resolve(1);
-    }, 2000);
-});
-
-const p2 = new Promise((resolve) => {
-    setTimeout(() => {
-        console.log('Async operation 2...');
-        resolve(2);
-    }, 2000);
-});
+const p1 = getRepositories('ann');     // starts now
+const p2 = getRepositories('bob');     // starts now too
 
 Promise.all([p1, p2])
-    .then(result => console.log(result));
+  .then(([reposAnn, reposBob]) => console.log(reposAnn, reposBob))
+  .catch((err) => console.log('Error', err.message));
 ```
 
-**Output (both run simultaneously):**
-```
-Async operation 1...
-Async operation 2...
-[ 1, 2 ]
-```
+| | Waits for | Fails when |
+|---|---|---|
+| `Promise.all([...])` | **All** promises | **One** of them fails |
+| `Promise.allSettled([...])` | All promises | Never: you get the status of each |
+| `Promise.race([...])` | The **first** one to finish | The first one to finish failed |
 
-⏱️ Takes 2 seconds total, not 4!
-
-</div>
+Two calls of 2 seconds each: one after the other takes 4 s; with `Promise.all` it takes 2 s.
 
 ---
 
-## 🏁 Promise.race()
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### First One Wins
+## Already-built promises
 
 ```javascript
-Promise.race([p1, p2])
-    .then(result => console.log(result));
+Promise.resolve({ id: 1 });               // a fulfilled promise
+Promise.reject(new Error('reason'));      // a rejected promise
 ```
 
-Returns the result of the **first** promise that completes!
+Useful in tests, to fake a database call without a database (chapter 12).
 
-### Use Cases
-
-- Timeout implementations
-- Fastest response wins
-- Fallback mechanisms
-
-</div>
-
----
-
-## 🚀 Promise API Methods
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Quick Promise Creation
-
-**Resolved Promise:**
-```javascript
-const p = Promise.resolve({ id: 1 });
-p.then(result => console.log(result));
-```
-
-**Rejected Promise:**
-```javascript
-const p = Promise.reject(new Error('reason'));
-p.catch(error => console.log(error));
-```
-
-### Useful for Testing
+Most modern libraries already return promises: Mongoose, `fs/promises`, `fetch`. You'll **use** promises far more often than you **create** them.
 
 ```javascript
-// Return a promise immediately
-return Promise.resolve(data);
+const fs = require('node:fs/promises');
+fs.readFile('data.json', 'utf8').then((text) => console.log(text));
 ```
-
-</div>
 
 ---
 
-## 🔍 Promise Syntax Example
+## Check yourself
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Real-World Pattern
-
-```javascript
-const done = true;  // Toggle to test
-
-const isItDoneYet = new Promise((resolve, reject) => {
-    if (done) {
-        const workDone = 'Here is the thing I built';
-        resolve(workDone);
-    } else {
-        const why = 'Still working on something else';
-        reject(why);
-    }
-});
-
-// Consume the promise
-isItDoneYet
-    .then(ok => console.log(ok))
-    .catch(err => console.error(err));
-```
-
-**With done = true:**
-```
-Here is the thing I built
-```
-
-**With done = false:**
-```
-Still working on something else
-```
-
-</div>
+1. What's printed, and in which order?
+   ```javascript
+   console.log('1');
+   Promise.resolve().then(() => console.log('2'));
+   console.log('3');
+   ```
+2. A `.then` in the middle of a chain throws an error. Which `.then`s still run, and where does the error end up?
+3. When would you choose `Promise.allSettled` over `Promise.all`?
 
 ---
 
-## 💡 Best Practices
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #1a1a1a;">
-
-### Promise Guidelines
-
-✅ **DO:**
-- Use promises instead of callbacks
-- Chain with `.then()` for sequential operations
-- Use `Promise.all()` for parallel operations
-- Always add `.catch()` for error handling
-- Reject with Error objects
-
-❌ **DON'T:**
-- Nest promises (defeats the purpose!)
-- Forget error handling
-- Mix callbacks and promises
-- Reject with strings (use Error objects)
-
-</div>
-
----
-
-## 🎯 Key Takeaways
-
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px; color: #1a1a1a;">
-
-### Promises Summary
-
-- **Promise** = Object representing eventual result
-- Three states: **Pending**, **Fulfilled**, **Rejected**
-- Create with `new Promise((resolve, reject) => {})`
-- Consume with `.then()` and `.catch()`
-- Chain promises to avoid callback hell
-- `Promise.all()` for parallel execution
-- `Promise.race()` for first-completed
-- Much better than callbacks!
-
-**Next:** Learn async/await for even cleaner syntax!
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 6 Home](./README.md)
-
-[← Previous: Callbacks](./02-callbacks.md) | [Next: Async/Await →](./04-async-await.md)
-
-</div>
+[← Callbacks](./02-callbacks.md) · [Chapter 6](./README.md) · [Next: Async/await →](./04-async-await.md)
