@@ -1,311 +1,168 @@
-# 📥 GET Requests
-
-## 🎯 Retrieving Data
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### GET - Read Resources
-
-Learn route parameters and query strings
-
-</div>
+# GET Requests
 
 ---
 
-## 🛣️ Route Parameters
+## Route parameters
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #000;">
-
-### Dynamic URL Segments
-
-Route parameters allow dynamic parts in URLs:
+A `:name` in the path matches any value, and Express puts it in `req.params`:
 
 ```javascript
-// Route with parameter
 app.get('/api/courses/:id', (req, res) => {
-    res.send(req.params.id);
+  res.send(req.params.id);
 });
 ```
 
-**Test it:**
-- `http://localhost:3000/api/courses/1` → Returns: `"1"`
-- `http://localhost:3000/api/courses/42` → Returns: `"42"`
+| URL | `req.params` |
+|---|---|
+| `/api/courses/1` | `{ id: '1' }` |
+| `/api/courses/42` | `{ id: '42' }` |
 
-### Access Parameters
-
-```javascript
-req.params.id  // The value from :id
-```
-
-</div>
-
----
-
-## 📝 Multiple Parameters
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #000;">
-
-### More Than One Parameter
+You can use more than one:
 
 ```javascript
 app.get('/api/posts/:year/:month', (req, res) => {
-    res.send(req.params);
+  res.send(req.params);   // /api/posts/2027/02 → { year: '2027', month: '02' }
 });
 ```
 
-**Test:** `http://localhost:3000/api/posts/2021/12`
-
-**Response:**
-```json
-{
-  "year": "2021",
-  "month": "12"
-}
-```
-
-</div>
+> Every value in `req.params` is a **string**, even when it looks like a number.
 
 ---
 
-## 🔍 Query String Parameters
+## Query strings
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #000;">
-
-### Optional Parameters
-
-Query strings are used for optional data:
+Everything after the `?` ends up in `req.query`:
 
 ```javascript
 app.get('/api/posts/:year/:month', (req, res) => {
-    res.send(req.query);
+  res.send(req.query);
 });
 ```
 
-**URL:** `http://localhost:3000/api/posts/2021/12?sortBy=name&limit=10`
+`/api/posts/2027/02?sortBy=name&limit=10` → `{ sortBy: 'name', limit: '10' }`
 
-**Response:**
-```json
-{
-  "sortBy": "name",
-  "limit": "10"
-}
-```
-
-### Accessing Query Params
-
-```javascript
-req.query.sortBy  // "name"
-req.query.limit   // "10"
-```
-
-</div>
+| | Route parameter | Query string |
+|---|---|---|
+| Looks like | `/api/courses/1` | `/api/courses?sortBy=name` |
+| Use for | What you need: *which* resource | What's optional: sorting, filtering, paging |
+| Missing | The route doesn't match | The value is `undefined` |
 
 ---
 
-## 🎯 GET One Course Example
+## Filter and sort with `req.query`
 
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #000;">
-
-### Setup: Course Array
-
-```javascript
-const courses = [
-    { id: 1, name: 'course1' },
-    { id: 2, name: 'course2' },
-    { id: 3, name: 'course3' }
-];
-```
-
-### Endpoint: Get All Courses
+The list endpoint can use the query string to give the client only what it asks for:
 
 ```javascript
 app.get('/api/courses', (req, res) => {
-    res.send(courses);
+  let result = courses;
+
+  if (req.query.name) {
+    result = result.filter(c => c.name.includes(req.query.name));
+  }
+  if (req.query.sortBy === 'name') {
+    result = [...result].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  res.send(result);
 });
 ```
 
-**Test:** `http://localhost:3000/api/courses`
+| Request | Result |
+|---|---|
+| `GET /api/courses` | All courses |
+| `GET /api/courses?name=node` | Only courses with `node` in their name |
+| `GET /api/courses?sortBy=name` | All courses, sorted by name |
 
-**Output:** All three courses
-
-</div>
+Why `[...result].sort()`? `sort()` changes the array it's called on. Without the copy, one request would reorder the data for everyone.
 
 ---
 
-## 🔎 Finding a Specific Course
+## Paging
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #000;">
+A list with 10,000 items is too big to send at once. The client asks for one page:
 
-### Using Array.find()
+```javascript
+const page = parseInt(req.query.page) || 1;
+const pageSize = parseInt(req.query.pageSize) || 10;
 
-JavaScript's `.find()` method searches arrays:
+result = result.slice((page - 1) * pageSize, page * pageSize);
+```
+
+| Request | Items |
+|---|---|
+| `?page=1&pageSize=2` | items 0 and 1 |
+| `?page=2&pageSize=2` | items 2 and 3 |
+| no query | the first 10 |
+
+`parseInt('abc')` is `NaN`, and `NaN || 1` is `1`: an invalid value falls back to the default. In chapter 7 MongoDB does the filtering, sorting and paging for you (`find`, `sort`, `skip`, `limit`), but the URL design stays the same.
+
+---
+
+## Get one course
 
 ```javascript
 app.get('/api/courses/:id', (req, res) => {
-    const course = courses.find(c => c.id === parseInt(req.params.id));
-    res.send(course);
+  const course = courses.find(c => c.id === parseInt(req.params.id));
+  if (!course) return res.status(404).send('The course with the given ID was not found.');
+
+  res.send(course);
 });
 ```
 
-### Important!
+Three things to notice:
 
-⚠️ `req.params.id` is a **string**, so we use `parseInt()`!
-
-```javascript
-parseInt(req.params.id)  // Converts "1" to 1
-```
-
-</div>
+1. `parseInt()`: `req.params.id` is the string `'1'`, and `1 === '1'` is `false`.
+2. `return`: without it, the code continues and calls `res.send()` a second time.
+3. `404`: the URL is valid, but the resource doesn't exist.
 
 ---
 
-## ⚠️ Handling Not Found (404)
+## Status codes you'll use in this course
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; border-left: 5px solid #ff9800; color: #000;">
+| Code | Name | When |
+|---|---|---|
+| `200` | OK | Default: everything worked |
+| `201` | Created | A `POST` created something (optional in this chapter) |
+| `400` | Bad Request | The input is invalid |
+| `401` | Unauthorized | Not logged in (chapter 10) |
+| `403` | Forbidden | Logged in, but not allowed (chapter 10) |
+| `404` | Not Found | The resource doesn't exist |
+| `500` | Internal Server Error | A bug on the server (chapter 11) |
 
-### Proper Error Handling
-
-What if the course doesn't exist?
-
-```javascript
-app.get('/api/courses/:id', (req, res) => {
-    const course = courses.find(c => c.id === parseInt(req.params.id));
-    
-    // Course not found
-    if (!course) {
-        return res.status(404).send('Course with given ID not found');
-    }
-    
-    // Course found
-    res.send(course);
-});
-```
-
-### HTTP Status Codes
-
-- **200** - OK (default)
-- **404** - Not Found
-- **400** - Bad Request
-- **500** - Internal Server Error
-
-</div>
+Rule of thumb: **4xx** means the client did something wrong, **5xx** means the server did.
 
 ---
 
-## 🧪 Testing GET Endpoints
+## Test it
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #000;">
+`requests.http` (VS Code extension **REST Client**):
 
-### In the Browser
+```http
+### All courses
+GET http://localhost:3000/api/courses
 
-**Test existing course:**
-```
-http://localhost:3000/api/courses/1
-```
+### One course
+GET http://localhost:3000/api/courses/1
 
-**Response:**
-```json
-{"id":1,"name":"course1"}
-```
+### Unknown course: expect 404
+GET http://localhost:3000/api/courses/99
 
-**Test non-existing course:**
-```
-http://localhost:3000/api/courses/10
+### Filter, sort and page
+GET http://localhost:3000/api/courses?name=course&sortBy=name&page=1&pageSize=2
 ```
 
-**Response:**
-```
-Course with given ID not found
-```
-
-Also check the **Network tab** in browser DevTools to see the 404 status!
-
-</div>
+Click **Send Request** above a request; the response, including the status code, opens on the right.
 
 ---
 
-## 🔧 Complete GET Example
+## Check yourself
 
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #000;">
-
-### Full Implementation
-
-```javascript
-const express = require('express');
-const app = express();
-
-const courses = [
-    { id: 1, name: 'course1' },
-    { id: 2, name: 'course2' },
-    { id: 3, name: 'course3' }
-];
-
-// Get all courses
-app.get('/api/courses', (req, res) => {
-    res.send(courses);
-});
-
-// Get specific course
-app.get('/api/courses/:id', (req, res) => {
-    const course = courses.find(c => c.id === parseInt(req.params.id));
-    
-    if (!course) {
-        return res.status(404).send('Course with given ID not found');
-    }
-    
-    res.send(course);
-});
-
-app.listen(3000, () => {
-    console.log('Listening on port 3000...');
-});
-```
-
-</div>
+1. What does `GET /api/courses/abc` return with the code above, and why? (Hint: what is `parseInt('abc')`?)
+2. You remove the `return` before `res.status(404)`. What happens for `GET /api/courses/99`?
+3. Should `GET /api/courses?pageSize=5` and `GET /api/courses/5` mean the same thing? Why not?
+4. What does `GET /api/courses?page=0` return with the paging code above? How would you fix it?
 
 ---
 
-## 💡 Best Practices
-
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #000;">
-
-### GET Request Guidelines
-
-✅ **DO:** Use route parameters for required data (:id)  
-✅ **DO:** Use query strings for optional filters (?sortBy=name)  
-✅ **DO:** Return proper HTTP status codes  
-✅ **DO:** Handle not found cases with 404  
-✅ **DO:** Parse strings to numbers when needed
-
-❌ **DON'T:** Modify data in GET requests  
-❌ **DON'T:** Forget to validate the ID  
-❌ **DON'T:** Return 200 when resource doesn't exist
-
-</div>
-
----
-
-## 🎯 Summary
-
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px; color: #000;">
-
-### GET Requests
-
-- **Route parameters** (`:id`) for required parts of URL
-- **Query strings** (`?key=value`) for optional filters
-- **Array.find()** to search for items
-- **parseInt()** to convert string IDs to numbers
-- **404 status** when resource not found
-- **Early return** to prevent further execution
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 4 Home](./README.md)
-
-[← Previous: REST & Express](./01-rest-and-express.md) | [Next: POST Requests →](./03-post-requests.md)
-
-</div>
+[← REST & Express](./01-rest-and-express.md) · [Chapter 4](./README.md) · [Next: POST requests →](./03-post-requests.md)

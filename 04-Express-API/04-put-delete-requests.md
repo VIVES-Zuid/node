@@ -1,427 +1,158 @@
-# 🔄 PUT & DELETE Requests
-
-## 🎯 Updating and Deleting Resources
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### PUT & DELETE - Modify and Remove
-
-Complete CRUD operations
-
-</div>
+# PUT, PATCH & DELETE Requests
 
 ---
 
-## 📝 PUT vs PATCH
+## PUT or PATCH?
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #000;">
+| | `PUT` | `PATCH` |
+|---|---|---|
+| Meaning | Replace the resource | Change some fields |
+| Body | The complete resource | Only the fields that change |
+| Example | `{ "name": "Node", "duration": 10 }` | `{ "name": "Node" }` |
 
-### Understanding the Difference
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e8f5e9; color: #000;">
-<th style="padding: 15px;">Method</th>
-<th style="padding: 15px;">Purpose</th>
-<th style="padding: 15px;">Usage</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>PUT</strong></td>
-<td style="padding: 15px;">Replace entire resource</td>
-<td style="padding: 15px;">Update all fields</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #000;">
-<td style="padding: 15px;"><strong>PATCH</strong></td>
-<td style="padding: 15px;">Partial update</td>
-<td style="padding: 15px;">Update specific fields</td>
-</tr>
-</table>
-
-### In Practice
-
-```javascript
-// PUT - Replace entire course
-PUT /api/courses/1
-{ "id": 1, "name": "Updated Course", "duration": 10 }
-
-// PATCH - Update just the name
-PATCH /api/courses/1
-{ "name": "Updated Course" }
-```
-
-</div>
+`PUT` comes first on this page: the client sends the full object, and you validate it with the same schema as `POST`. `PATCH` follows, with its own schema.
 
 ---
 
-## 🔄 PUT Request Steps
+## The steps of a PUT
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #000;">
+1. Look up the course: **404** if it doesn't exist
+2. Validate the body: **400** if it's invalid
+3. Update the course
+4. Send back the updated course
 
-### Implementation Steps
-
-1. **Look up the resource** (by ID)
-2. **Return 404** if not found
-3. **Validate input** with Joi
-4. **Return 400** if validation fails
-5. **Update the resource**
-6. **Return updated resource**
-
-### Reusing Code
-
-Steps 1-4 are similar to GET and POST!  
-→ We can create a `validateCourse()` function
-
-</div>
-
----
-
-## ✅ Refactoring: Validation Function
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #000;">
-
-### Extract Validation Logic
+Steps 1 and 2 are the same as in `GET /:id` and `POST`. Instead of copying the Joi schema, move it into a function:
 
 ```javascript
 function validateCourse(course) {
-    const schema = Joi.object({
-        name: Joi.string().min(3).required()
-    });
-    
-    return schema.validate(course);
+  const schema = Joi.object({
+    name: Joi.string().min(3).required()
+  });
+  return schema.validate(course);
 }
 ```
 
-Now reuse in both POST and PUT!
-
-### Benefits
-
-✅ DRY (Don't Repeat Yourself)  
-✅ Easier to maintain  
-✅ Consistent validation  
-✅ Single source of truth
-
-</div>
+Now `POST` and `PUT` validate in exactly the same way, and a new rule only has to be added once.
 
 ---
 
-## 🔄 Complete PUT Implementation
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #000;">
-
-### Full PUT Route
+## PUT
 
 ```javascript
 app.put('/api/courses/:id', (req, res) => {
-    // 1. Look up course
-    const course = courses.find(c => c.id === parseInt(req.params.id));
-    
-    // 2. Return 404 if not found
-    if (!course) {
-        return res.status(404).send('Course with given ID not found');
-    }
-    
-    // 3. Validate input
-    const result = validateCourse(req.body);
-    
-    // 4. Return 400 if validation fails
-    if (result.error) {
-        return res.status(400).send(result.error.details[0].message);
-    }
-    
-    // 5. Update course
-    course.name = req.body.name;
-    
-    // 6. Return updated course
-    res.send(course);
+  const course = courses.find(c => c.id === parseInt(req.params.id));
+  if (!course) return res.status(404).send('The course with the given ID was not found.');
+
+  const { error } = validateCourse(req.body);
+  if (error) return res.status(400).send(error.details[0].message);
+
+  course.name = req.body.name;
+  res.send(course);
 });
 ```
 
-</div>
+`course` is a reference to the object **in** the array, so changing `course.name` changes the array.
 
 ---
 
-## 🧪 Testing PUT with Postman
+## PATCH
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #000;">
+`PATCH` changes only the fields the client sends. The schema is different: no field is required, but the body may not be empty.
 
-### Update a Course
-
-**Method:** PUT  
-**URL:** `http://localhost:3000/api/courses/1`  
-**Body:** raw → JSON
-
-```json
-{
-    "name": "Updated Course Name"
+```javascript
+function validateCoursePatch(course) {
+  const schema = Joi.object({
+    name:     Joi.string().min(3),
+    duration: Joi.number().integer().min(1)
+  }).min(1);                                  // at least one field
+  return schema.validate(course);
 }
+
+app.patch('/api/courses/:id', (req, res) => {
+  const course = courses.find(c => c.id === parseInt(req.params.id));
+  if (!course) return res.status(404).send('The course with the given ID was not found.');
+
+  const { error, value } = validateCoursePatch(req.body);
+  if (error) return res.status(400).send(error.details[0].message);
+
+  Object.assign(course, value);               // copy only the fields that were sent
+  res.send(course);
+});
 ```
 
-**Click Send**
-
-**Response (200 OK):**
-```json
-{
-    "id": 1,
-    "name": "Updated Course Name"
-}
-```
-
-### Test Error Cases
-
-**Non-existent ID (404):**
-```
-PUT /api/courses/10
-→ "Course with given ID not found"
-```
-
-**Invalid input (400):**
-```json
-{ "name": "ab" }
-→ "name" length must be at least 3 characters long
-```
-
-</div>
+| Body | Result |
+|---|---|
+| `{ "name": "Node advanced" }` | Only the name changes |
+| `{}` | 400: `"value" must have at least 1 key` |
+| `{ "id": 99 }` | 400: `"id" is not allowed`; the client can't change the id |
 
 ---
 
-## 🔌 Testing PUT with REST Client
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #000;">
-
-### Using VS Code REST Client Extension
-
-Create or add to your `test.http` file:
-
-```http
-### Update a course (PUT)
-PUT http://localhost:3000/api/courses/1
-Content-Type: application/json
-
-{
-    "name": "Updated Course Name"
-}
-
-### Update with short name (should fail validation)
-PUT http://localhost:3000/api/courses/1
-Content-Type: application/json
-
-{
-    "name": "ab"
-}
-
-### Update non-existent course (should return 404)
-PUT http://localhost:3000/api/courses/999
-Content-Type: application/json
-
-{
-    "name": "This Course Does Not Exist"
-}
-```
-
-### How to Use
-
-1. Install **REST Client** extension in VS Code
-2. Click **"Send Request"** above each `PUT` line
-3. View response in split pane
-
-### Expected Responses
-
-✅ **Valid update:** `200 OK` with updated course  
-❌ **Short name:** `400 Bad Request` - validation error  
-❌ **Wrong ID:** `404 Not Found` - course not found
-
-</div>
-
----
-
-## 🗑️ DELETE Request
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #000;">
-
-### DELETE Steps
-
-1. **Look up the resource** (by ID)
-2. **Return 404** if not found
-3. **Delete the resource**
-4. **Return deleted resource** (convention)
-
-### Implementation
+## DELETE
 
 ```javascript
 app.delete('/api/courses/:id', (req, res) => {
-    // 1. Look up course
-    const course = courses.find(c => c.id === parseInt(req.params.id));
-    
-    // 2. Return 404 if not found
-    if (!course) {
-        return res.status(404).send('Course with given ID not found');
-    }
-    
-    // 3. Delete course
-    const index = courses.indexOf(course);
-    courses.splice(index, 1);
-    
-    // 4. Return deleted course
-    res.send(course);
+  const course = courses.find(c => c.id === parseInt(req.params.id));
+  if (!course) return res.status(404).send('The course with the given ID was not found.');
+
+  const index = courses.indexOf(course);
+  courses.splice(index, 1);
+
+  res.send(course);
 });
 ```
 
-</div>
+- `indexOf(course)` gives the position of the course in the array.
+- `splice(index, 1)` removes one element at that position.
+- By convention, you send back what you deleted.
 
 ---
 
-## �� Understanding Array Methods
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #000;">
-
-### Array.indexOf()
-
-Returns the position of an item:
-
-```javascript
-const courses = [
-    { id: 1, name: 'course1' },
-    { id: 2, name: 'course2' },
-    { id: 3, name: 'course3' }
-];
-
-const course = courses.find(c => c.id === 2);
-const index = courses.indexOf(course);  // Returns 1
-```
-
-### Array.splice()
-
-Removes items from array:
-
-```javascript
-courses.splice(index, 1);
-// splice(startIndex, deleteCount)
-```
-
-**Before:** `[{id:1}, {id:2}, {id:3}]`  
-**After:** `[{id:1}, {id:3}]`
-
-</div>
-
----
-
-## 🧪 Testing DELETE with Postman
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #000;">
-
-### Delete a Course
-
-**Method:** DELETE  
-**URL:** `http://localhost:3000/api/courses/3`  
-
-**Click Send**
-
-**Response (200 OK):**
-```json
-{
-    "id": 3,
-    "name": "course3"
-}
-```
-
-### Test Not Found
-
-**URL:** `http://localhost:3000/api/courses/10`
-
-**Response (404 Not Found):**
-```
-Course with given ID not found
-```
-
-</div>
-
----
-
-## 🔌 Testing DELETE with REST Client
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #000;">
-
-### Using VS Code REST Client Extension
-
-Add to your `test.http` file:
+## Test all error cases
 
 ```http
-### Delete a course
+### Update: expect 200
+PUT http://localhost:3000/api/courses/1
+Content-Type: application/json
+
+{ "name": "Updated course" }
+
+### Update with a short name: expect 400
+PUT http://localhost:3000/api/courses/1
+Content-Type: application/json
+
+{ "name": "ab" }
+
+### Update an unknown course: expect 404
+PUT http://localhost:3000/api/courses/99
+Content-Type: application/json
+
+{ "name": "Does not exist" }
+
+### Patch only the name: expect 200
+PATCH http://localhost:3000/api/courses/1
+Content-Type: application/json
+
+{ "name": "Patched course" }
+
+### Patch with an empty body: expect 400
+PATCH http://localhost:3000/api/courses/1
+Content-Type: application/json
+
+{}
+
+### Delete: expect 200
 DELETE http://localhost:3000/api/courses/3
 
-### Try to delete non-existent course (should return 404)
-DELETE http://localhost:3000/api/courses/999
-
-### Get all courses to verify deletion
-GET http://localhost:3000/api/courses
+### Delete again: expect 404
+DELETE http://localhost:3000/api/courses/3
 ```
 
-### How to Use
-
-1. Click **"Send Request"** above the DELETE line
-2. View response showing the deleted course
-3. Run the GET request to confirm course is removed
-
-### Expected Responses
-
-✅ **Valid delete:** `200 OK` with deleted course data  
-❌ **Wrong ID:** `404 Not Found` - course not found
-
-### Tip
-
-💡 After deleting, try to GET the same course ID - it should return 404!
-
-</div>
+A `.http` file that also contains the requests that **should fail** is the fastest way to check your error handling. Your final project needs one for every endpoint (P12).
 
 ---
 
-## 📊 Complete API Summary
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #000;">
-
-### All CRUD Operations
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e8f5e9; color: #000;">
-<th style="padding: 15px;">Method</th>
-<th style="padding: 15px;">Endpoint</th>
-<th style="padding: 15px;">Action</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>GET</strong></td>
-<td style="padding: 15px;">/api/courses</td>
-<td style="padding: 15px;">Get all courses</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #000;">
-<td style="padding: 15px;"><strong>GET</strong></td>
-<td style="padding: 15px;">/api/courses/:id</td>
-<td style="padding: 15px;">Get one course</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>POST</strong></td>
-<td style="padding: 15px;">/api/courses</td>
-<td style="padding: 15px;">Create course</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #000;">
-<td style="padding: 15px;"><strong>PUT</strong></td>
-<td style="padding: 15px;">/api/courses/:id</td>
-<td style="padding: 15px;">Update course</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>DELETE</strong></td>
-<td style="padding: 15px;">/api/courses/:id</td>
-<td style="padding: 15px;">Delete course</td>
-</tr>
-</table>
-
-</div>
-
----
-
-## 🔧 Full API Code
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #000;">
-
-### Complete Implementation
+## The complete API
 
 ```javascript
 const express = require('express');
@@ -431,92 +162,66 @@ const app = express();
 app.use(express.json());
 
 const courses = [
-    { id: 1, name: 'course1' },
-    { id: 2, name: 'course2' },
-    { id: 3, name: 'course3' }
+  { id: 1, name: 'course1' },
+  { id: 2, name: 'course2' },
+  { id: 3, name: 'course3' }
 ];
 
-// GET all
 app.get('/api/courses', (req, res) => {
-    res.send(courses);
+  res.send(courses);
 });
 
-// GET one
 app.get('/api/courses/:id', (req, res) => {
-    const course = courses.find(c => c.id === parseInt(req.params.id));
-    if (!course) return res.status(404).send('Not found');
-    res.send(course);
+  const course = courses.find(c => c.id === parseInt(req.params.id));
+  if (!course) return res.status(404).send('The course with the given ID was not found.');
+  res.send(course);
 });
 
-// POST
 app.post('/api/courses', (req, res) => {
-    const result = validateCourse(req.body);
-    if (result.error) return res.status(400).send(result.error.details[0].message);
-    
-    const course = { id: courses.length + 1, name: req.body.name };
-    courses.push(course);
-    res.send(course);
+  const { error } = validateCourse(req.body);
+  if (error) return res.status(400).send(error.details[0].message);
+
+  const course = { id: Math.max(0, ...courses.map(c => c.id)) + 1, name: req.body.name };
+  courses.push(course);
+  res.status(201).send(course);
 });
 
-// PUT
 app.put('/api/courses/:id', (req, res) => {
-    const course = courses.find(c => c.id === parseInt(req.params.id));
-    if (!course) return res.status(404).send('Not found');
-    
-    const result = validateCourse(req.body);
-    if (result.error) return res.status(400).send(result.error.details[0].message);
-    
-    course.name = req.body.name;
-    res.send(course);
+  const course = courses.find(c => c.id === parseInt(req.params.id));
+  if (!course) return res.status(404).send('The course with the given ID was not found.');
+
+  const { error } = validateCourse(req.body);
+  if (error) return res.status(400).send(error.details[0].message);
+
+  course.name = req.body.name;
+  res.send(course);
 });
 
-// DELETE
 app.delete('/api/courses/:id', (req, res) => {
-    const course = courses.find(c => c.id === parseInt(req.params.id));
-    if (!course) return res.status(404).send('Not found');
-    
-    const index = courses.indexOf(course);
-    courses.splice(index, 1);
-    res.send(course);
+  const course = courses.find(c => c.id === parseInt(req.params.id));
+  if (!course) return res.status(404).send('The course with the given ID was not found.');
+
+  courses.splice(courses.indexOf(course), 1);
+  res.send(course);
 });
 
 function validateCourse(course) {
-    const schema = Joi.object({ name: Joi.string().min(3).required() });
-    return schema.validate(course);
+  const schema = Joi.object({ name: Joi.string().min(3).required() });
+  return schema.validate(course);
 }
 
 app.listen(3000, () => console.log('Listening on port 3000...'));
 ```
 
-</div>
+---
+
+## Check yourself
+
+1. In `PUT`, why do we look up the course **before** validating the body? What would change if you swapped the two?
+2. The same three lines (`find`, `if (!course)`, `404`) appear in `GET`, `PUT` and `DELETE`. How could you avoid repeating them? (Chapter 5 gives one answer.)
+3. What happens to the courses you created when you restart the server? Why?
+4. Why do we use `value` from Joi in `Object.assign` and not `req.body`? What could a client do otherwise?
 
 ---
 
-## 💡 Best Practices
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #000;">
-
-### PUT & DELETE Guidelines
-
-✅ **DO:** Return 404 for non-existent resources  
-✅ **DO:** Validate input on PUT  
-✅ **DO:** Return the affected resource  
-✅ **DO:** Reuse validation functions  
-✅ **DO:** Use early returns for errors
-
-❌ **DON'T:** Allow deleting without finding first  
-❌ **DON'T:** Skip validation on updates  
-❌ **DON'T:** Forget to remove from array (DELETE)  
-❌ **DON'T:** Use wrong HTTP status codes
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 4 Home](./README.md)
-
-[← Previous: POST Requests](./03-post-requests.md) | [Next: Tools & Best Practices →](./05-tools-best-practices.md)
-
-</div>
+[← POST requests](./03-post-requests.md) · [Chapter 4](./README.md) · [Next: Tools & configuration →](./05-tools-best-practices.md)

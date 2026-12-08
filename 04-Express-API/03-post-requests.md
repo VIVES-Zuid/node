@@ -1,457 +1,208 @@
-# 📤 POST Requests & Validation
-
-## 🎯 Creating Resources
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### POST - Create New Resources
-
-Learn to handle data creation and validate input
-
-</div>
+# POST Requests & Validation
 
 ---
 
-## 📝 POST Request Basics
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #000;">
-
-### Creating a Course
+## Create a course
 
 ```javascript
-app.post('/api/courses', (req, res) => {
-    const course = {
-        id: courses.length + 1,
-        name: req.body.name
-    };
-    
-    courses.push(course);
-    res.send(course);
-});
-```
-
-### Reading Request Body
-
-To access `req.body`, we need middleware:
-
-```javascript
-// Add at the top of your file
-app.use(express.json());
-```
-
-This parses incoming JSON in request bodies.
-
-</div>
-
----
-
-## 🔌 Enable JSON Parsing
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #000;">
-
-### Complete Setup
-
-```javascript
-const express = require('express');
-const app = express();
-
-// Enable JSON body parsing
 app.use(express.json());
 
-const courses = [
-    { id: 1, name: 'course1' },
-    { id: 2, name: 'course2' },
-    { id: 3, name: 'course3' }
-];
-
 app.post('/api/courses', (req, res) => {
-    const course = {
-        id: courses.length + 1,
-        name: req.body.name
-    };
-    
-    courses.push(course);
-    res.send(course);  // Return created resource
-});
-
-app.listen(3000, () => {
-    console.log('Listening on port 3000...');
+  const course = {
+    id: courses.length + 1,
+    name: req.body.name
+  };
+  courses.push(course);
+  res.send(course);
 });
 ```
 
-</div>
+`app.use(express.json())` reads the JSON body of the request and puts it in `req.body`. Put it at the top, before your routes.
+
+> **Express 5:** without `express.json()`, `req.body` is `undefined`, and `req.body.name` crashes the request with a `TypeError`. (In Express 4 it was an empty object.)
 
 ---
 
-## 📮 Testing with Postman
+## `201 Created`
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #000;">
+`res.send(course)` answers `200 OK`. For a `POST` that created something, `201 Created` is more precise:
 
-### Using Postman
-
-**1. Create Request**
-- Method: **POST**
-- URL: `http://localhost:3000/api/courses`
-
-**2. Set Body**
-- Body → **raw** → **JSON**
-
-```json
-{
-    "name": "new course"
-}
+```javascript
+res.status(201).send(course);
 ```
 
-**3. Send**
+The client then knows, from the status code alone, that something new exists. Use 201 from now on; the lab accepts both 200 and 201.
 
-**Response:**
-```json
-{
-    "id": 4,
-    "name": "new course"
-}
-```
-
-</div>
+| Request | Success status |
+|---|---|
+| `GET`, `PUT`, `PATCH` | `200 OK` |
+| `POST` that creates | `201 Created` |
+| `DELETE` | `200 OK` with the deleted item (or `204 No Content` without a body) |
 
 ---
 
-## 🔌 REST Client (VS Code Extension)
+## Send a POST from a `.http` file
 
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #000;">
-
-### Alternative to Postman
-
-Create `test.http` file:
+A browser can only send `GET` from the address bar, so use REST Client:
 
 ```http
-### Get all courses
-GET http://localhost:3000/api/courses
-
 ### Create a course
 POST http://localhost:3000/api/courses
 Content-Type: application/json
 
 {
-    "name": "new course"
+  "name": "new course"
 }
-
-### Get specific course
-GET http://localhost:3000/api/courses/1
 ```
 
-Click "Send Request" above each request!
+Response: `201 Created`
 
-</div>
+```json
+{ "id": 4, "name": "new course" }
+```
+
+The blank line between the headers and the body is required. Forget `Content-Type: application/json`, and `express.json()` ignores the body.
+
+Prefer Postman? *Body → raw → JSON* does the same.
 
 ---
 
-## ⚠️ Input Validation Problem
-
-<div style="background-color: #ffebee; padding: 25px; border-radius: 10px; border-left: 5px solid #f44336; color: #000;">
-
-### Never Trust User Input!
-
-What if:
-- Client forgets to send `name`?
-- Name is empty string?
-- Name is too short?
-- Name contains invalid characters?
-
-### Without Validation
+## Think about it: the id
 
 ```javascript
-const course = {
-    id: courses.length + 1,
-    name: req.body.name  // Could be undefined, empty, or invalid!
-};
+id: courses.length + 1
 ```
 
-⚠️ **This will cause problems!**
+Start with courses 1, 2 and 3. Delete course 2 (page 4), then create a new course.
 
-</div>
+- What is `courses.length` at that moment?
+- Which id does the new course get?
+- What does `GET /api/courses/3` return now?
 
----
-
-## ✅ Basic Validation
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #000;">
-
-### Manual Validation
+A safer choice is **one higher than the highest id**:
 
 ```javascript
-app.post('/api/courses', (req, res) => {
-    // Validate
-    if (!req.body.name || req.body.name.length < 3) {
-        // 400 Bad Request
-        return res.status(400).send('Name required, min 3 chars');
-    }
-    
-    const course = {
-        id: courses.length + 1,
-        name: req.body.name
-    };
-    
-    courses.push(course);
-    res.send(course);
-});
+const id = Math.max(0, ...courses.map(c => c.id)) + 1;
 ```
 
-### Problems with Manual Validation
-
-- ❌ Gets complex quickly
-- ❌ Repetitive code
-- ❌ Hard to maintain
-- ❌ Doesn't scale well
-
-</div>
+That's what lab 04 asks. In chapter 7, MongoDB creates the ids for you, and this problem disappears.
 
 ---
 
-## 🎯 Validation with Joi
+## Never trust input
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #000;">
+What if the client sends:
 
-### Install Joi
+- no `name` at all?
+- `"name": ""`?
+- `"name": 42`?
+- `"name": "a"`?
+
+You can check it by hand:
+
+```javascript
+if (!req.body.name || req.body.name.length < 3) {
+  return res.status(400).send('Name is required and must be at least 3 characters.');
+}
+```
+
+That works for one field. With ten fields and rules for each, it turns into a wall of `if`s. That's what **Joi** is for.
+
+---
+
+## Validation with Joi
 
 ```bash
 npm i joi
 ```
 
-### Import and Use
-
 ```javascript
 const Joi = require('joi');
 
 app.post('/api/courses', (req, res) => {
-    // Define schema
-    const schema = Joi.object({
-        name: Joi.string().min(3).required()
-    });
-    
-    // Validate
-    const result = schema.validate(req.body);
-    console.log(result);
-    
-    // ... rest of code
+  const schema = Joi.object({
+    name: Joi.string().min(3).required()
+  });
+
+  const { error } = schema.validate(req.body);
+  if (error) return res.status(400).send(error.details[0].message);
+
+  const course = { id: courses.length + 1, name: req.body.name };
+  courses.push(course);
+  res.status(201).send(course);
 });
 ```
 
-</div>
+You describe **what valid input looks like**; Joi checks it and explains what's wrong.
 
 ---
 
-## 🔍 Joi Validation Result
+## What Joi returns
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #000;">
+`schema.validate(req.body)` returns an object with `value` and, when the input is invalid, `error`:
 
-### With Invalid Input
+| You send | `error.details[0].message` |
+|---|---|
+| `{ "name": "a" }` | `"name" length must be at least 3 characters long` |
+| `{ "name": "" }` | `"name" is not allowed to be empty` |
+| `{}` | `"name" is required` |
+| `{ "name": 42 }` | `"name" must be a string` |
+| `{ "name": "node", "x": 1 }` | `"x" is not allowed` |
 
-**Send:** `{ "name": "n" }`
-
-**Console output:**
-
-```javascript
-{
-  value: { name: 'n' },
-  error: [Error [ValidationError]: "name" length must be at least 3 characters long] {
-    _original: { name: 'n' },
-    details: [ [Object] ]
-  }
-}
-```
-
-### With Missing Name
-
-**Send:** `{ "name": "" }`
-
-**Console output:**
-
-```javascript
-{
-  value: { name: '' },
-  error: [Error [ValidationError]: "name" is not allowed to be empty]
-}
-```
-
-</div>
+Send only the message to the client, not the whole `error` object: it contains internals the client doesn't need.
 
 ---
 
-## ✅ Complete Joi Validation
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #000;">
-
-### Full Implementation
+## More Joi rules
 
 ```javascript
-app.post('/api/courses', (req, res) => {
-    // Define validation schema
-    const schema = Joi.object({
-        name: Joi.string().min(3).required()
-    });
-    
-    // Validate request body
-    const result = schema.validate(req.body);
-    
-    // Check for validation errors
-    if (result.error) {
-        return res.status(400).send(result.error.details[0].message);
-    }
-    
-    // Create course
-    const course = {
-        id: courses.length + 1,
-        name: req.body.name
-    };
-    
-    courses.push(course);
-    res.send(course);
-});
-```
-
-</div>
-
----
-
-## 📋 User-Friendly Error Messages
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #000;">
-
-### Extracting the Message
-
-Instead of sending the entire error object:
-
-```javascript
-// ❌ Too much information
-res.status(400).send(result.error);
-```
-
-Send just the message:
-
-```javascript
-// ✅ Clean error message
-res.status(400).send(result.error.details[0].message);
-```
-
-### Examples
-
-**Empty name:**
-```
-"name" is not allowed to be empty
-```
-
-**Too short:**
-```
-"name" length must be at least 3 characters long
-```
-
-</div>
-
----
-
-## 💡 Joi Schema Examples
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #000;">
-
-### Different Validation Rules
-
-```javascript
-// String with min/max length
 const schema = Joi.object({
-    name: Joi.string().min(3).max(50).required()
-});
-
-// Number with range
-const schema = Joi.object({
-    age: Joi.number().integer().min(0).max(120).required()
-});
-
-// Email
-const schema = Joi.object({
-    email: Joi.string().email().required()
-});
-
-// Multiple fields
-const schema = Joi.object({
-    name: Joi.string().min(3).required(),
-    email: Joi.string().email().required(),
-    age: Joi.number().integer().min(18)
-});
-
-// Optional field
-const schema = Joi.object({
-    name: Joi.string().min(3).required(),
-    description: Joi.string().optional()
+  name:        Joi.string().min(3).max(50).required(),
+  email:       Joi.string().email().required(),
+  age:         Joi.number().integer().min(18),
+  level:       Joi.string().valid('beginner', 'advanced'),
+  description: Joi.string().allow('')
 });
 ```
 
-</div>
+Fields without `.required()` are optional. Fields that aren't in the schema are refused.
+
+The full list is in the [Joi API documentation](https://joi.dev/api/). You'll need it for your final project (P5).
 
 ---
 
-## 🎯 Best Practices
+## Validate the query string too
 
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #000;">
+The body isn't the only input. `req.query` and `req.params` come from the client as well:
 
-### POST Request Guidelines
+```javascript
+const querySchema = Joi.object({
+  name:     Joi.string(),
+  sortBy:   Joi.string().valid('name', 'id'),
+  page:     Joi.number().integer().min(1),
+  pageSize: Joi.number().integer().min(1).max(100)
+});
 
-✅ **DO:** Always validate input  
-✅ **DO:** Return the created resource  
-✅ **DO:** Use 400 status for validation errors  
-✅ **DO:** Send user-friendly error messages  
-✅ **DO:** Use Joi for complex validation
+app.get('/api/courses', (req, res) => {
+  const { error } = querySchema.validate(req.query);
+  if (error) return res.status(400).send(error.details[0].message);
+  // ... filter, sort, page
+});
+```
 
-❌ **DON'T:** Trust user input  
-❌ **DON'T:** Expose sensitive error details  
-❌ **DON'T:** Forget `app.use(express.json())`  
-❌ **DON'T:** Create resources without validation
+Now `?page=0` and `?pageSize=100000` get a clear 400 instead of a strange result. Joi converts `'2'` to a number for the check, so query values (always strings) pass `Joi.number()`.
 
-</div>
-
----
-
-## 📊 HTTP Status Codes for POST
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e8f5e9; color: #000;">
-<th style="padding: 15px;">Status</th>
-<th style="padding: 15px;">Meaning</th>
-<th style="padding: 15px;">When to Use</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>200 OK</strong></td>
-<td style="padding: 15px;">Success</td>
-<td style="padding: 15px;">Resource created successfully</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #000;">
-<td style="padding: 15px;"><strong>201 Created</strong></td>
-<td style="padding: 15px;">Resource created</td>
-<td style="padding: 15px;">Preferred for POST (best practice)</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>400 Bad Request</strong></td>
-<td style="padding: 15px;">Invalid input</td>
-<td style="padding: 15px;">Validation failed</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #000;">
-<td style="padding: 15px;"><strong>401 Unauthorized</strong></td>
-<td style="padding: 15px;">Not authenticated</td>
-<td style="padding: 15px;">Login required</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>403 Forbidden</strong></td>
-<td style="padding: 15px;">Not allowed</td>
-<td style="padding: 15px;">No permission</td>
-</tr>
-</table>
+Your final project validates **all** input: body, params and query (P5).
 
 ---
 
-<div style="text-align: center; padding: 20px; color: #666;">
+## Check yourself
 
-[🏠 Course Home](../README.md) | [📘 Chapter 4 Home](./README.md)
+1. Which status code does a failed validation return, and why not 404 or 500?
+2. A client sends `{ "name": "Node", "price": 10 }`. What happens with the schema above, and how would you allow `price`?
+3. You moved `app.use(express.json())` below your routes. What happens on `POST /api/courses`?
+4. Why does a `POST` deserve `201` but a `PUT` only `200`?
 
-[← Previous: GET Requests](./02-get-requests.md) | [Next: PUT & DELETE →](./04-put-delete-requests.md)
+---
 
-</div>
+[← GET requests](./02-get-requests.md) · [Chapter 4](./README.md) · [Next: PUT & DELETE →](./04-put-delete-requests.md)

@@ -57,13 +57,13 @@ Global objects, modules, built-in modules, events and the HTTP module.
 
 ### [4. Building APIs with Express](./04-Express-API/README.md)
 
-REST principles, Express routing, CRUD requests, route parameters and tooling (Postman, nodemon).
+REST, Express 5 routing, CRUD with GET, POST, PUT, PATCH and DELETE, query strings, Joi validation and testing with `.http` files.
 
 - [01 - REST & Express](./04-Express-API/01-rest-and-express.md)
 - [02 - GET Requests](./04-Express-API/02-get-requests.md)
 - [03 - POST Requests](./04-Express-API/03-post-requests.md)
-- [04 - PUT & DELETE Requests](./04-Express-API/04-put-delete-requests.md)
-- [05 - Tools & Best Practices](./04-Express-API/05-tools-best-practices.md)
+- [04 - PUT, PATCH & DELETE Requests](./04-Express-API/04-put-delete-requests.md)
+- [05 - Tools & Configuration](./04-Express-API/05-tools-best-practices.md)
 
 ### [5. Middleware](./05-Middleware/README.md)
 

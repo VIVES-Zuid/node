@@ -1,185 +1,130 @@
-# 🔧 Tools & Best Practices
-
-## 🎯 Professional Development Setup
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Essential Tools & Techniques
-
-Optimize your Express development workflow
-
-</div>
+# Tools & Configuration
 
 ---
 
-## 🔄 nodemon - Auto-Restart Server
+## Restart on every save: `node --watch`
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #000;">
-
-### The Problem
-
-Every time you change code, you must:
-1. Stop the server (CTRL+C)
-2. Restart: `node index.js`
-
-This gets tedious quickly! ⏰
-
-### The Solution: nodemon
-
-Automatically restarts your server when files change!
-
-### Installation
+Without it, every change means: `Ctrl+C`, then `node index.js` again.
 
 ```bash
-npm i -g nodemon
+node --watch index.js
 ```
 
-**Global installation** because it's a dev tool.
+Node restarts the server every time you save a file. It's built into Node.js 22, so there's nothing to install. Put it in `package.json` so everyone uses the same command:
 
-</div>
+```json
+"scripts": {
+  "start": "node index.js",
+  "dev": "node --watch index.js"
+}
+```
+
+```bash
+npm run dev
+```
+
+> You'll see **nodemon** in many tutorials and older projects. It does the same thing, but it's an extra package. The lab templates use `node --watch`.
 
 ---
 
-## 🚀 Using nodemon
+## The port comes from the environment
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #000;">
-
-### Start Your Server
-
-Instead of:
-```bash
-node index.js
-```
-
-Use:
-```bash
-nodemon index.js
-```
-
-**Output:**
-```
-[nodemon] 2.0.7
-[nodemon] to restart at any time, enter `rs`
-[nodemon] watching path(s): *.*
-[nodemon] watching extensions: js,mjs,json
-[nodemon] starting `node index.js`
-Listening on port 3000...
-```
-
-### Auto-Restart
-
-When you save a file:
-```
-[nodemon] restarting due to changes...
-[nodemon] starting `node index.js`
-Listening on port 3000...
-```
-
-✅ No more manual restarts!
-
-</div>
-
----
-
-## 🌍 Environment Variables
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #000;">
-
-### Don't Hardcode Configuration!
-
-**❌ Bad Practice:**
-```javascript
-app.listen(3000, () => {
-    console.log('Listening on port 3000...');
-});
-```
-
-**✅ Better:**
 ```javascript
 const port = process.env.PORT || 3000;
-app.listen(port, () => {
-    console.log(`Listening on port ${port}...`);
-});
+app.listen(port, () => console.log(`Listening on port ${port}...`));
 ```
 
-### Why?
+A hosting platform decides which port your app gets and passes it in the `PORT` environment variable (chapter 13). Locally there's no `PORT`, so you fall back to 3000.
 
-- Different environments use different ports
-- Production servers set `PORT` variable
-- Flexible configuration
-- Deployment ready
+Try it with a different port:
 
-</div>
+| Shell | Command |
+|---|---|
+| macOS / Linux | `PORT=5000 npm run dev` |
+| PowerShell | `$Env:PORT = 5000; npm run dev` |
+| Windows CMD | `set PORT=5000`, then `npm run dev` |
+
+An environment variable lives in **one terminal session**: open a new terminal and it's gone. In chapter 5 you store configuration in files, and secrets in a `.env` file that is never committed.
 
 ---
 
-## 🔧 Setting Environment Variables
+## Split the app from the server
 
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #000;">
+The lab templates and the final project split your code in two files:
 
-### On Different Platforms
+```javascript
+// src/app.js: builds the app, doesn't start it
+const express = require('express');
+const app = express();
+app.use(express.json());
 
-**Mac/Linux:**
-```bash
-export PORT=5000
-nodemon index.js
-```
+// ... your routes
 
-**Windows CMD:**
-```cmd
-set PORT=5000
-nodemon index.js
-```
-
-**Windows PowerShell:**
-```powershell
-$Env:PORT = 5000
-nodemon index.js
-```
-
-### Result
-
-```
-Listening on port 5000...
-```
-
-</div>
-
----
-
-## 🔒 Environment Variables Best Practices
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; border-left: 5px solid #2196f3; color: #000;">
-
-### Important Notes
-
-⚠️ **Environment variables are bound to a shell session!**
-
-- A variable in one terminal won't exist in another
-- Best practice: Set in VS Code's integrated terminal
-- For persistent vars: Use `.bashrc`, `.zshrc`, or system settings
-
-### Production Setup
-
-Create a `.env` file (not committed to git!):
-
-```
-PORT=5000
-DB_CONNECTION=mongodb://localhost/mydb
-API_KEY=your-secret-key
-```
-
-Use a package like `dotenv`:
-```bash
-npm i dotenv
+module.exports = app;
 ```
 
 ```javascript
-require('dotenv').config();
+// src/server.js: starts it
+const app = require('./app');
+
 const port = process.env.PORT || 3000;
+app.listen(port, () => console.log(`Listening on port ${port}...`));
 ```
 
-</div>
+Why? The tests `require('./app')` and send requests to it **without** opening a port. That's how the autograder tests your lab, and how you'll test your own API in chapter 12.
+
+---
+
+## When a request doesn't do what you expect
+
+Read the answer before you change any code. REST Client shows the whole response:
+
+```http
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/html; charset=utf-8
+
+TypeError: Cannot read properties of undefined (reading 'name')
+    at /express-demo/index.js:14:28
+```
+
+| You see | Look at |
+|---|---|
+| `404 Cannot POST /api/course` | The URL or the method: no route matches |
+| `404` with **your** message | The route matched, but the id doesn't exist |
+| `400` with a Joi message | The body: compare it with your schema |
+| `500` with a stack trace | The terminal where the server runs: the first line of your own code in the stack is where it broke |
+| No answer at all | Is the server running? Did the handler forget to call `res.send()`? |
+
+Add `console.log(req.params, req.query, req.body)` at the top of a handler to see what actually arrives. Remove it when you're done.
+
+---
+
+## In-class exercise: authors
+
+15 minutes, no slides, no AI. Start from the complete courses API.
+
+Add a second resource, **authors**: `{ id, name, email }`.
+
+1. `GET /api/authors` and `GET /api/authors/:id` (404 when unknown)
+2. `POST /api/authors`: `name` at least 3 characters, `email` a valid email, both required; answer `201`
+3. `DELETE /api/authors/:id`
+4. A `requests/authors.http` file with a request for every endpoint **and** for every error case
+
+Done early? Add `GET /api/authors?sortBy=name` and `PATCH /api/authors/:id`.
+
+This is the same work as step 3 of your final project, on a resource you didn't see in the slides.
+
+---
+
+## Checklist for every endpoint
+
+- [ ] The right method and a resource URL (`/api/courses/:id`, not `/api/getCourse`)
+- [ ] `parseInt()` on numeric route parameters
+- [ ] `404` when the resource doesn't exist
+- [ ] Joi validation on every body and query string, `400` with Joi's message when it's invalid
+- [ ] `201` for a `POST` that creates something
+- [ ] `return` before every early `res.status(...).send(...)`
+- [ ] A request in your `.http` file for the success case **and** for every error case
 
 ---
 
@@ -217,153 +162,12 @@ node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
 
 ---
 
-## 📋 API Development Checklist
+## Check yourself
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #000;">
-
-### Before You Start
-
-- [ ] Install Express and Joi
-- [ ] Install nodemon globally
-- [ ] Install Postman or REST Client extension
-- [ ] Create package.json
-- [ ] Set up .gitignore
-
-### For Each Endpoint
-
-- [ ] Define the route
-- [ ] Handle request parameters
-- [ ] Validate input (if needed)
-- [ ] Return appropriate status codes
-- [ ] Test with Postman
-- [ ] Handle error cases
-
-</div>
+1. Why does `src/server.js` exist at all? What would go wrong if the tests required a file that calls `app.listen()`?
+2. Your app runs on port 3000 locally. On the hosting platform it must run on port 10000. What do you change in your code?
+3. Explain the difference between `npm start` and `npm run dev` in the lab template.
 
 ---
 
-## 💡 Express Best Practices
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #000;">
-
-### Code Organization
-
-✅ **DO:** Use middleware for common tasks  
-✅ **DO:** Extract validation functions  
-✅ **DO:** Use environment variables  
-✅ **DO:** Implement proper error handling  
-✅ **DO:** Return consistent response formats
-
-❌ **DON'T:** Hardcode configuration  
-❌ **DON'T:** Skip input validation  
-❌ **DON'T:** Use wrong HTTP status codes  
-❌ **DON'T:** Expose sensitive error details  
-❌ **DON'T:** Repeat validation logic
-
-</div>
-
----
-
-## 🎨 Response Format Standards
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #000;">
-
-### Consistent API Responses
-
-**Success Response:**
-```json
-{
-    "success": true,
-    "data": {
-        "id": 1,
-        "name": "course1"
-    }
-}
-```
-
-**Error Response:**
-```json
-{
-    "success": false,
-    "error": {
-        "message": "Course not found",
-        "code": 404
-    }
-}
-```
-
-### Benefits
-
-- Predictable structure
-- Easier for clients to parse
-- Better error handling
-- Professional API
-
-</div>
-
----
-
-## 📊 HTTP Status Codes Reference
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e8f5e9; color: #000;">
-<th style="padding: 15px;">Code</th>
-<th style="padding: 15px;">Meaning</th>
-<th style="padding: 15px;">When to Use</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>200</strong></td>
-<td style="padding: 15px;">OK</td>
-<td style="padding: 15px;">Successful GET, PUT, DELETE</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #000;">
-<td style="padding: 15px;"><strong>201</strong></td>
-<td style="padding: 15px;">Created</td>
-<td style="padding: 15px;">Successful POST</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>400</strong></td>
-<td style="padding: 15px;">Bad Request</td>
-<td style="padding: 15px;">Validation failed</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #000;">
-<td style="padding: 15px;"><strong>404</strong></td>
-<td style="padding: 15px;">Not Found</td>
-<td style="padding: 15px;">Resource doesn't exist</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>500</strong></td>
-<td style="padding: 15px;">Server Error</td>
-<td style="padding: 15px;">Something went wrong</td>
-</tr>
-</table>
-
----
-
-## 🎯 Chapter 4 Complete!
-
-<div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### What You've Learned
-
-✅ RESTful API principles  
-✅ Express.js framework  
-✅ CRUD operations (GET, POST, PUT, DELETE)  
-✅ Route parameters and query strings  
-✅ Input validation with Joi  
-✅ Using Postman and nodemon  
-✅ Environment variables
-
-**Next:** Learn about middleware in Express!
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 4 Home](./README.md)
-
-[← Previous: PUT & DELETE](./04-put-delete-requests.md) | [Next Chapter: Middleware →](../05-Middleware/README.md)
-
-</div>
+[← PUT & DELETE](./04-put-delete-requests.md) · [Chapter 4](./README.md) · [Next chapter: Middleware →](../05-Middleware/README.md)
