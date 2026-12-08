@@ -1,567 +1,94 @@
-# ✨ Error Handling Best Practices
-
-> **Chapter 11: Production-Ready Error Handling**
+# Best Practices & Lab 11
 
 ---
 
-## 📋 Overview
+## Don't leak details
 
-Following best practices ensures:
-- 🛡️ **Application resilience**
-- 🔍 **Better debugging**
-- 🔒 **Security**
-- 👥 **Good user experience**
+A 500 with the real message can tell an attacker a lot:
 
----
-
-## 🎯 Golden Rules
-
-### 1. ⚠️ Always Handle Errors
-
-```javascript
-// ❌ BAD - Unhandled promise rejection
-async function fetchData() {
-  const response = await fetch('/api/data');
-  return response.json();
-}
-
-// ✅ GOOD - Proper error handling
-async function fetchData() {
-  try {
-    const response = await fetch('/api/data');
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-    return await response.json();
-  } catch (error) {
-    logger.error('Failed to fetch data:', error);
-    throw error;
-  }
-}
+```json
+{ "error": { "message": "connect ECONNREFUSED 10.0.3.17:27017" } }
 ```
 
+Now they know the database's internal IP address and port. Stack traces reveal file paths, package names and versions.
+
+| Show to the client | Keep in the log |
+|---|---|
+| What **they** did wrong (400, 404, 409) | The real message of a 500 |
+| `Something went wrong.` for everything else | The stack trace |
+| | Which request caused it: method, URL, user id |
+
+That's why the lab's error middleware hides 500 messages outside development.
+
 ---
 
-### 2. 🎨 Use Custom Error Classes
+## Logging
+
+`console.error(err)` is enough for this course: on Render and on a Linux server with PM2 (chapter 13), everything written to the console ends up in the logs.
+
+Make a log line useful:
 
 ```javascript
-// ✅ Create meaningful error hierarchy
-class AppError extends Error {
-  constructor(message, statusCode, isOperational = true) {
-    super(message);
-    this.statusCode = statusCode;
-    this.isOperational = isOperational;
-    Error.captureStackTrace(this, this.constructor);
-  }
-}
-
-class ValidationError extends AppError {
-  constructor(message, errors = {}) {
-    super(message, 400);
-    this.errors = errors;
-  }
-}
-
-class NotFoundError extends AppError {
-  constructor(resource, id) {
-    super(`${resource} with id ${id} not found`, 404);
-    this.resource = resource;
-    this.resourceId = id;
-  }
-}
-
-class DatabaseError extends AppError {
-  constructor(message, originalError) {
-    super(message, 500);
-    this.originalError = originalError;
-  }
-}
+console.error(`${new Date().toISOString()} ${req.method} ${req.originalUrl}`, err);
 ```
 
----
+| Good log line | Bad log line |
+|---|---|
+| Time, request, the error with its stack | `error!` |
+| Once, in the error middleware | In every `catch` on the way up: the same error five times |
+| No passwords or tokens | `console.log(req.body)` on the login route |
 
-### 3. 🔍 Distinguish Error Types
-
-```javascript
-// Operational errors (expected, can be handled)
-class OperationalError extends AppError {
-  constructor(message, statusCode) {
-    super(message, statusCode, true);
-  }
-}
-
-// Programming errors (bugs, should crash)
-class ProgrammerError extends AppError {
-  constructor(message) {
-    super(message, 500, false);
-  }
-}
-
-// Usage
-function processPayment(amount, currency) {
-  if (amount <= 0) {
-    // Operational - bad input from user
-    throw new OperationalError('Amount must be positive', 400);
-  }
-  
-  if (typeof amount !== 'number') {
-    // Programmer error - code bug
-    throw new ProgrammerError('Amount must be a number');
-  }
-}
-```
+Larger projects use a logging library (such as `pino` or `winston`) to write structured JSON logs and send them to a monitoring service.
 
 ---
 
-### 4. 📝 Provide Context in Errors
+## When the process itself fails
+
+An error outside any request (in startup code, a timer, a promise nobody awaits) doesn't reach Express. Node.js then stops the process (chapter 6). You can log it first:
 
 ```javascript
-// ❌ BAD - No context
-throw new Error('Failed');
-
-// ✅ GOOD - Rich context
-throw new DatabaseError(
-  `Failed to update user profile`,
-  {
-    userId: user.id,
-    operation: 'UPDATE',
-    table: 'users',
-    timestamp: new Date(),
-    originalError: err
-  }
-);
-
-// ✅ EVEN BETTER - Use error factory
-class ErrorFactory {
-  static databaseError(operation, table, originalError, context = {}) {
-    return new DatabaseError(
-      `Database ${operation} failed on ${table}`,
-      {
-        operation,
-        table,
-        originalError,
-        ...context,
-        timestamp: new Date()
-      }
-    );
-  }
-}
-
-throw ErrorFactory.databaseError('UPDATE', 'users', err, { userId: 123 });
-```
-
----
-
-## 🔒 Security Best Practices
-
-### Don't Leak Sensitive Information
-
-```javascript
-// ❌ BAD - Exposing internal details
-app.use((err, req, res, next) => {
-  res.status(500).json({
-    error: err.message,
-    stack: err.stack,  // ❌ Stack trace in production!
-    query: req.query,  // ❌ Might contain sensitive data!
-    env: process.env   // ❌ Environment variables exposed!
-  });
-});
-
-// ✅ GOOD - Safe error response
-app.use((err, req, res, next) => {
-  const isProd = process.env.NODE_ENV === 'production';
-  
-  // Log full details internally
-  logger.error('Request failed', {
-    error: err,
-    stack: err.stack,
-    url: req.originalUrl,
-    method: req.method,
-    ip: req.ip,
-    userId: req.user?.id
-  });
-  
-  // Send safe response to client
-  res.status(err.statusCode || 500).json({
-    success: false,
-    error: {
-      message: err.isOperational 
-        ? err.message 
-        : 'An error occurred',
-      ...((!isProd) && { stack: err.stack }) // Only in dev
-    }
-  });
-});
-```
-
----
-
-## 📊 Proper Error Logging
-
-```javascript
-// ✅ Structured logging
-const winston = require('winston');
-
-const logger = winston.createLogger({
-  level: 'info',
-  format: winston.format.json(),
-  transports: [
-    new winston.transports.File({ 
-      filename: 'error.log', 
-      level: 'error' 
-    }),
-    new winston.transports.File({ 
-      filename: 'combined.log' 
-    })
-  ]
-});
-
-if (process.env.NODE_ENV !== 'production') {
-  logger.add(new winston.transports.Console({
-    format: winston.format.simple()
-  }));
-}
-
-// Log with context
-function logError(error, context = {}) {
-  logger.error({
-    message: error.message,
-    name: error.name,
-    statusCode: error.statusCode,
-    stack: error.stack,
-    isOperational: error.isOperational,
-    timestamp: new Date().toISOString(),
-    ...context
-  });
-}
-
-// Usage
-try {
-  await processPayment(orderId);
-} catch (error) {
-  logError(error, {
-    orderId,
-    userId: req.user.id,
-    endpoint: req.originalUrl
-  });
-  throw error;
-}
-```
-
----
-
-## 🔄 Handle Uncaught Exceptions
-
-```javascript
-// Uncaught exceptions (synchronous)
-process.on('uncaughtException', (error) => {
-  logger.error('UNCAUGHT EXCEPTION! 💥 Shutting down...', {
-    error: error.message,
-    stack: error.stack
-  });
-  
-  // Give time to log, then exit
+// src/server.js
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught exception:', err);
   process.exit(1);
 });
 
-// Unhandled promise rejections (asynchronous)
-process.on('unhandledRejection', (reason, promise) => {
-  logger.error('UNHANDLED REJECTION! 💥', {
-    reason,
-    promise
-  });
-  
-  // Optionally exit the process
-  // process.exit(1);
-});
-
-// Graceful shutdown
-const server = app.listen(3000);
-
-process.on('SIGTERM', () => {
-  logger.info('SIGTERM received. Shutting down gracefully...');
-  
-  server.close(() => {
-    logger.info('Process terminated');
-    process.exit(0);
-  });
-  
-  // Force shutdown after 10 seconds
-  setTimeout(() => {
-    logger.error('Forced shutdown after timeout');
-    process.exit(1);
-  }, 10000);
-});
-```
-
----
-
-## 🧪 Input Validation Errors
-
-```javascript
-const Joi = require('joi');
-
-// Validation schema
-const userSchema = Joi.object({
-  email: Joi.string().email().required(),
-  age: Joi.number().integer().min(0).max(120).required(),
-  name: Joi.string().min(2).max(50).required()
-});
-
-// Validation middleware
-const validateUser = (req, res, next) => {
-  const { error, value } = userSchema.validate(req.body, {
-    abortEarly: false // Get all errors
-  });
-  
-  if (error) {
-    const errors = error.details.reduce((acc, err) => {
-      acc[err.path[0]] = err.message;
-      return acc;
-    }, {});
-    
-    return next(new ValidationError('Validation failed', errors));
-  }
-  
-  req.validatedData = value;
-  next();
-};
-
-// Usage
-app.post('/users', validateUser, asyncHandler(async (req, res) => {
-  const user = await User.create(req.validatedData);
-  res.status(201).json(user);
-}));
-```
-
----
-
-## 🎯 Error Recovery Strategies
-
-### Retry Pattern
-
-```javascript
-async function fetchWithRetry(url, maxRetries = 3, delay = 1000) {
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      return await response.json();
-    } catch (error) {
-      if (attempt === maxRetries) {
-        throw new Error(`Failed after ${maxRetries} attempts: ${error.message}`);
-      }
-      
-      logger.warn(`Attempt ${attempt} failed, retrying in ${delay}ms...`);
-      await new Promise(resolve => setTimeout(resolve, delay));
-      delay *= 2; // Exponential backoff
-    }
-  }
-}
-```
-
-### Circuit Breaker Pattern
-
-```javascript
-class CircuitBreaker {
-  constructor(threshold = 5, timeout = 60000) {
-    this.threshold = threshold;
-    this.timeout = timeout;
-    this.failures = 0;
-    this.state = 'CLOSED'; // CLOSED, OPEN, HALF_OPEN
-    this.nextAttempt = Date.now();
-  }
-  
-  async execute(fn) {
-    if (this.state === 'OPEN') {
-      if (Date.now() < this.nextAttempt) {
-        throw new Error('Circuit breaker is OPEN');
-      }
-      this.state = 'HALF_OPEN';
-    }
-    
-    try {
-      const result = await fn();
-      this.onSuccess();
-      return result;
-    } catch (error) {
-      this.onFailure();
-      throw error;
-    }
-  }
-  
-  onSuccess() {
-    this.failures = 0;
-    this.state = 'CLOSED';
-  }
-  
-  onFailure() {
-    this.failures++;
-    if (this.failures >= this.threshold) {
-      this.state = 'OPEN';
-      this.nextAttempt = Date.now() + this.timeout;
-      logger.warn('Circuit breaker opened');
-    }
-  }
-}
-
-// Usage
-const breaker = new CircuitBreaker(5, 60000);
-
-async function callExternalAPI(data) {
-  return breaker.execute(async () => {
-    const response = await fetch('/api/external', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-    return response.json();
-  });
-}
-```
-
----
-
-## 📈 Monitoring and Alerting
-
-```javascript
-// Error tracking service integration
-const Sentry = require('@sentry/node');
-
-Sentry.init({
-  dsn: process.env.SENTRY_DSN,
-  environment: process.env.NODE_ENV,
-  tracesSampleRate: 1.0
-});
-
-// Error middleware with Sentry
-app.use((err, req, res, next) => {
-  // Log to console/file
-  logError(err, {
-    url: req.originalUrl,
-    method: req.method,
-    userId: req.user?.id
-  });
-  
-  // Send to error tracking service
-  if (err.isOperational === false || err.statusCode >= 500) {
-    Sentry.captureException(err, {
-      user: { id: req.user?.id },
-      extra: {
-        url: req.originalUrl,
-        method: req.method,
-        body: req.body
-      }
-    });
-  }
-  
-  // Send response
-  res.status(err.statusCode || 500).json({
-    success: false,
-    error: { message: err.message }
-  });
-});
-```
-
----
-
-## 💡 Summary Checklist
-
-### ✅ Essential Practices
-
-- [ ] Use custom error classes with meaningful hierarchy
-- [ ] Distinguish operational vs programmer errors
-- [ ] Handle all async errors (async/await, promises, callbacks)
-- [ ] Implement centralized error middleware
-- [ ] Log errors with context and structure
-- [ ] Don't expose sensitive data in production
-- [ ] Handle uncaught exceptions and rejections
-- [ ] Validate input and return clear error messages
-- [ ] Implement retry logic for transient failures
-- [ ] Use circuit breakers for external services
-- [ ] Monitor errors with tracking services
-- [ ] Test error scenarios
-- [ ] Document expected errors for API consumers
-
----
-
-## 🎨 Complete Production Example
-
-```javascript
-// errors/index.js
-class AppError extends Error {
-  constructor(message, statusCode, isOperational = true) {
-    super(message);
-    this.statusCode = statusCode;
-    this.isOperational = isOperational;
-    Error.captureStackTrace(this, this.constructor);
-  }
-}
-
-// middleware/errorHandler.js
-const errorHandler = (err, req, res, next) => {
-  err.statusCode = err.statusCode || 500;
-  
-  logger.error('Error occurred', {
-    error: err.message,
-    stack: err.stack,
-    url: req.originalUrl,
-    method: req.method,
-    userId: req.user?.id,
-    timestamp: new Date()
-  });
-  
-  if (process.env.NODE_ENV === 'production') {
-    if (err.isOperational) {
-      res.status(err.statusCode).json({
-        success: false,
-        error: { message: err.message }
-      });
-    } else {
-      res.status(500).json({
-        success: false,
-        error: { message: 'An error occurred' }
-      });
-    }
-  } else {
-    res.status(err.statusCode).json({
-      success: false,
-      error: {
-        message: err.message,
-        stack: err.stack
-      }
-    });
-  }
-};
-
-// app.js
-const express = require('express');
-const app = express();
-
-// Routes
-app.use('/api', routes);
-
-// 404 handler
-app.use((req, res, next) => {
-  next(new AppError(`Route ${req.originalUrl} not found`, 404));
-});
-
-// Error handler
-app.use(errorHandler);
-
-// Global error handlers
-process.on('uncaughtException', (error) => {
-  logger.error('UNCAUGHT EXCEPTION', { error });
+process.on('unhandledRejection', (err) => {
+  console.error('Unhandled rejection:', err);
   process.exit(1);
 });
-
-process.on('unhandledRejection', (reason) => {
-  logger.error('UNHANDLED REJECTION', { reason });
-});
-
-module.exports = app;
 ```
+
+**Always exit.** After an unexpected error the process is in an unknown state: continuing is worse than restarting. On Render or with PM2, a crashed process is started again automatically.
+
+---
+
+## Checklist
+
+| | |
+|---|---|
+| Every route **throws**, one error middleware **answers** | |
+| One JSON shape for every error: `{ error: { message } }` | |
+| Unknown routes: a JSON 404, not Express's HTML page | |
+| No internal details in a 500 outside development | |
+| Client mistakes from libraries (invalid id, duplicate, bad JSON) are 4xx, not 500 | |
+| Errors are logged once, with the request | |
+| Startup errors (no database, no private key) stop the server with a clear message | |
+
+---
+
+## In-class exercise: trigger every error
+
+15 minutes, after the error middleware works. Write a `.http` file that triggers each of these, and note the status and body you get:
+
+1. An unknown route: `GET /api/genrse`
+2. An unknown genre: a valid ObjectId that doesn't exist
+3. An invalid body: a genre name of 2 characters
+4. An invalid ObjectId: `GET /api/genres/abc`
+5. Broken JSON: a body without the closing brace
+6. A bug: add `null.x` to a route for a moment
+
+Which ones give a 500? Which of those should not? Run the server once with `NODE_ENV=development` and once without: what changes?
 
 ---
 
@@ -600,4 +127,20 @@ node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
 
 ---
 
-[⬅️ Previous: Express Errors](./04-express-errors.md) | [🏠 Home](../README.md) | [➡️ Next Chapter: Testing](../12-Testing/01-introduction.md)
+## Tips
+
+- Create `src/errors.js` first (R1) and test it in isolation: `node -e "const { NotFoundError } = require('./src/errors'); console.log(new NotFoundError())"`.
+- After R4, try an unknown URL in the browser: JSON instead of HTML means the order in `app.js` is right.
+- In R5, every `res.status(...).send(...)` for an error disappears from the genres router. `grep -n "status(4" src/routes/genres.js` should find nothing.
+
+---
+
+## Check yourself
+
+1. Why should a 500 response say less than the log line for the same error?
+2. Why does the process exit after an `uncaughtException`, instead of continuing?
+3. Explain how an error thrown in the genres router ends up as JSON at the client: which functions does it pass through?
+
+---
+
+[← Errors in Express](./04-express-errors.md) · [Chapter 11](./01-introduction.md) · [Next chapter: Testing →](../12-Testing/01-introduction.md)

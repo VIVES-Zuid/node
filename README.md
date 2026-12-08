@@ -144,13 +144,13 @@ Users, bcrypt, login with JWT, the auth and admin middleware, the current user a
 
 ### [11. Error Handling](./11-Error-Handling/01-introduction.md)
 
-Synchronous and asynchronous errors, custom error classes and Express error middleware.
+Operational vs programmer errors, custom error classes, async errors in Express 4 and 5, error middleware, JSON 404s and not leaking details.
 
 - [01 - Introduction](./11-Error-Handling/01-introduction.md)
 - [02 - Synchronous Error Handling](./11-Error-Handling/02-synchronous-errors.md)
 - [03 - Asynchronous Error Handling](./11-Error-Handling/03-async-errors.md)
 - [04 - Express Error Middleware](./11-Error-Handling/04-express-errors.md)
-- [05 - Best Practices](./11-Error-Handling/05-best-practices.md)
+- [05 - Best Practices & Lab](./11-Error-Handling/05-best-practices.md)
 
 ### [12. Testing](./12-Testing/01-introduction.md)
 

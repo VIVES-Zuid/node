@@ -1,273 +1,120 @@
-# 🔄 Synchronous Error Handling
-
-> **Chapter 11: Handling Synchronous Errors**
+# Synchronous Errors
 
 ---
 
-## 📋 Try-Catch Blocks
-
-The **try-catch** statement is used to handle synchronous errors:
+## The `Error` object
 
 ```javascript
-try {
-  // Code that might throw an error
-  const result = riskyOperation();
-  console.log(result);
-} catch (error) {
-  // Handle the error
-  console.error('An error occurred:', error.message);
-} finally {
-  // Always executed (optional)
-  console.log('Cleanup code here');
+const err = new Error('Price must be positive');
+
+err.message;   // 'Price must be positive'
+err.name;      // 'Error'
+err.stack;     // 'Error: Price must be positive\n    at Object.<anonymous> (/app/price.js:1:13)\n ...'
+```
+
+| Built-in type | Thrown when |
+|---|---|
+| `TypeError` | You use a value the wrong way: `undefined.name`, `null()` |
+| `ReferenceError` | A variable doesn't exist |
+| `SyntaxError` | Code, or `JSON.parse` input, can't be parsed |
+| `RangeError` | A number is out of range: `new Array(-1)` |
+
+`stack` shows **where** the error was created: the first thing to read when debugging.
+
+---
+
+## `throw` and `try`/`catch`
+
+```javascript
+function parsePrice(text) {
+  const price = Number(text);
+  if (Number.isNaN(price) || price < 0) throw new Error(`Invalid price: ${text}`);
+  return price;
 }
+
+try {
+  parsePrice('abc');
+} catch (err) {
+  console.error(err.message);   // Invalid price: abc
+}
+```
+
+`throw` stops the function **immediately** and jumps to the nearest `catch`, up through every calling function. No `catch` anywhere? The process crashes.
+
+| Catch when | Don't catch when |
+|---|---|
+| You can **do** something: a default value, a retry, a clear message | You only `console.log` and continue as if nothing happened |
+| You're at a boundary: a route, a CLI command | Deep in a helper that can't decide what to do |
+
+```javascript
+// bad: the error disappears, and the code continues with undefined
+try { user = await User.findById(id); } catch (err) { console.log(err); }
 ```
 
 ---
 
-## ✅ When to Use Try-Catch
+## Your own error classes
 
-### ✅ Good Use Cases
-
-```javascript
-// Parsing JSON
-try {
-  const data = JSON.parse(userInput);
-  console.log(data);
-} catch (error) {
-  console.error('Invalid JSON:', error.message);
-}
-
-// File operations (synchronous)
-try {
-  const fs = require('fs');
-  const content = fs.readFileSync('config.json', 'utf8');
-  console.log(content);
-} catch (error) {
-  console.error('Could not read file:', error.message);
-}
-
-// Mathematical operations
-try {
-  const result = performCalculation(a, b);
-  console.log(result);
-} catch (error) {
-  console.error('Calculation failed:', error.message);
-}
-```
-
----
-
-## ❌ When NOT to Use Try-Catch
-
-### ❌ Bad Use Cases
+A plain `Error` says **what** went wrong, not **which status code** fits. Extend it:
 
 ```javascript
-// ❌ DON'T: Try-catch with async code (won't work!)
-try {
-  setTimeout(() => {
-    throw new Error('Async error');
-  }, 1000);
-} catch (error) {
-  // This will NEVER catch the error!
-  console.error(error);
-}
-
-// ❌ DON'T: Catching everything without handling
-try {
-  doSomething();
-} catch (error) {
-  // Empty catch - error is silently ignored!
-}
-
-// ❌ DON'T: Using try-catch for flow control
-try {
-  user = findUser(id);
-} catch (error) {
-  user = createDefaultUser();
-}
-```
-
----
-
-## 🎯 Creating Custom Errors
-
-### Basic Custom Error
-
-```javascript
-class ValidationError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = 'ValidationError';
-    this.statusCode = 400;
-  }
-}
-
-// Usage
-function validateAge(age) {
-  if (age < 0 || age > 120) {
-    throw new ValidationError('Age must be between 0 and 120');
-  }
-  return true;
-}
-
-try {
-  validateAge(-5);
-} catch (error) {
-  if (error instanceof ValidationError) {
-    console.error('Validation failed:', error.message);
-  } else {
-    console.error('Unexpected error:', error);
-  }
-}
-```
-
----
-
-## 🔍 Multiple Error Types
-
-```javascript
-class DatabaseError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = 'DatabaseError';
-    this.statusCode = 500;
-  }
-}
-
-class NotFoundError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = 'NotFoundError';
-    this.statusCode = 404;
-  }
-}
-
-class AuthenticationError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = 'AuthenticationError';
-    this.statusCode = 401;
-  }
-}
-
-// Handling different error types
-try {
-  const user = getUserById(userId);
-  if (!user) {
-    throw new NotFoundError('User not found');
-  }
-} catch (error) {
-  if (error instanceof NotFoundError) {
-    console.log('User does not exist');
-  } else if (error instanceof DatabaseError) {
-    console.log('Database connection failed');
-  } else {
-    console.log('Unexpected error:', error.message);
-  }
-}
-```
-
----
-
-## 💡 Best Practices
-
-### ✅ DO's
-
-```javascript
-// ✅ Be specific about what you're catching
-try {
-  const data = JSON.parse(input);
-} catch (error) {
-  logger.error('Failed to parse JSON input:', error.message);
-  return { error: 'Invalid JSON format' };
-}
-
-// ✅ Rethrow errors you can't handle
-try {
-  processPayment(amount);
-} catch (error) {
-  logger.error('Payment processing failed:', error);
-  throw error; // Let higher level handle it
-}
-
-// ✅ Use finally for cleanup
-try {
-  const db = connectToDatabase();
-  const data = db.query('SELECT * FROM users');
-} catch (error) {
-  console.error('Database error:', error);
-} finally {
-  db.close(); // Always close connection
-}
-```
-
----
-
-## 🎨 Error Wrapping Pattern
-
-```javascript
-function readConfigFile(path) {
-  try {
-    const fs = require('fs');
-    const content = fs.readFileSync(path, 'utf8');
-    return JSON.parse(content);
-  } catch (error) {
-    // Wrap low-level error with more context
-    throw new Error(`Failed to read config from ${path}: ${error.message}`);
-  }
-}
-
-try {
-  const config = readConfigFile('./config.json');
-  console.log(config);
-} catch (error) {
-  console.error('Configuration error:', error.message);
-}
-```
-
----
-
-## 📊 Error Logging
-
-```javascript
+// src/errors.js
 class AppError extends Error {
-  constructor(message, statusCode) {
+  constructor(message, statusCode = 500) {
     super(message);
     this.statusCode = statusCode;
-    this.isOperational = true;
-    
-    // Capture stack trace
-    Error.captureStackTrace(this, this.constructor);
+    this.name = this.constructor.name;
   }
 }
 
-function logError(error) {
-  console.error({
-    name: error.name,
-    message: error.message,
-    stack: error.stack,
-    timestamp: new Date().toISOString(),
-    statusCode: error.statusCode || 500
-  });
+class NotFoundError extends AppError {
+  constructor(message = 'Resource not found') {
+    super(message, 404);
+  }
 }
 
-try {
-  throw new AppError('Something went wrong', 500);
-} catch (error) {
-  logError(error);
+class ValidationError extends AppError {
+  constructor(message) {
+    super(message, 400);
+  }
 }
+
+module.exports = { AppError, NotFoundError, ValidationError };
 ```
 
----
+| Line | Does |
+|---|---|
+| `super(message)` | Lets `Error` set `message` and `stack` |
+| `this.statusCode` | The HTTP status for the error middleware (page 4) |
+| `this.name = this.constructor.name` | `'NotFoundError'` instead of `'Error'` in logs |
 
-## Practice (not graded)
-
-Create a module that:
-1. Defines custom error classes for different scenarios
-2. Implements proper error handling with try-catch
-3. Logs errors with context
-4. Demonstrates error wrapping
+This is lab 11, R1.
 
 ---
 
-[⬅️ Previous: Introduction](./01-introduction.md) | [🏠 Home](../README.md) | [➡️ Next: Asynchronous Error Handling](./03-async-errors.md)
+## Checking the type
+
+```javascript
+const err = new NotFoundError('No such genre');
+
+err instanceof NotFoundError;   // true
+err instanceof AppError;        // true: every subclass is also an AppError
+err instanceof Error;           // true
+err.statusCode;                 // 404
+```
+
+The error middleware only has to ask one question: `err instanceof AppError`? Then it knows the status code. Otherwise, it's unexpected: 500.
+
+Careful with names: Mongoose also throws an error named `ValidationError` (chapter 8). `err.name === 'ValidationError'` matches both; `instanceof` checks the actual class.
+
+---
+
+## Check yourself
+
+1. Why is `try { ... } catch (err) { console.log(err); }` often worse than no `try` at all?
+2. Add a `ForbiddenError` (403) and an `UnauthorizedError` (401) to `errors.js`. How many lines each?
+3. Why `instanceof AppError` rather than checking for `NotFoundError` and `ValidationError` separately?
+
+---
+
+[← Introduction](./01-introduction.md) · [Chapter 11](./01-introduction.md) · [Next: Async errors →](./03-async-errors.md)

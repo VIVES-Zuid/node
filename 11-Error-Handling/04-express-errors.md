@@ -1,469 +1,146 @@
-# 🚂 Express Error Handling
-
-> **Chapter 11: Error Middleware in Express.js**
+# Errors in Express
 
 ---
 
-## 📋 Express Error Middleware
-
-Express provides a special middleware for handling errors with **4 parameters**:
+## Error middleware: four parameters
 
 ```javascript
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).send('Something broke!');
-});
+app.use((err, req, res, next) => { ... });
 ```
 
-**Important:** Must have **4 parameters** for Express to recognize it as error middleware!
+Express recognises error middleware by its **four** parameters. It's skipped for normal requests, and called when:
 
----
-
-## 🔄 How It Works
+- a handler or middleware calls `next(err)`,
+- a handler **throws** (synchronous),
+- an `async` handler **rejects** (Express 5, or with `asyncHandler`).
 
 ```mermaid
-graph LR
-    A[Request] --> B[Route Handler]
-    B --> C{Error?}
-    C -->|Yes| D[next error]
-    C -->|No| E[Response]
-    D --> F[Error Middleware]
-    F --> G[Error Response]
-    
-    style C fill:#ffd43b,stroke:#fab005,color:#000
-    style F fill:#ff6b6b,stroke:#c92a2a,color:#fff
+flowchart LR
+    R[Request] --> M1[json, logger] --> RT[Routes]
+    RT -- "throw / next(err)" --> E[Error middleware]
+    RT -- no route matched --> NF["notFound<br/>next(new NotFoundError)"] --> E
+    E --> J["res.status(...).json({ error })"]
 ```
 
 ---
 
-## 🎯 Basic Error Middleware Setup
+## The error middleware
 
 ```javascript
-const express = require('express');
-const app = express();
+// src/middleware/error.js
+const { AppError } = require('../errors');
 
-// Regular routes
-app.get('/users/:id', async (req, res, next) => {
-  try {
-    const user = await User.findById(req.params.id);
-    if (!user) {
-      const error = new Error('User not found');
-      error.statusCode = 404;
-      throw error;
-    }
-    res.json(user);
-  } catch (error) {
-    next(error); // Pass to error middleware
-  }
-});
+function errorMiddleware(err, req, res, next) {
+  console.error(err);
 
-// Error middleware (must be LAST!)
-app.use((err, req, res, next) => {
-  const statusCode = err.statusCode || 500;
-  res.status(statusCode).json({
-    error: {
-      message: err.message,
-      status: statusCode
-    }
-  });
-});
+  const status = err instanceof AppError ? err.statusCode : 500;
+  const isDev = process.env.NODE_ENV === 'development';
 
-app.listen(3000);
-```
-
----
-
-## 🎨 Custom Error Classes
-
-```javascript
-// Base error class
-class AppError extends Error {
-  constructor(message, statusCode) {
-    super(message);
-    this.statusCode = statusCode;
-    this.isOperational = true;
-    
-    Error.captureStackTrace(this, this.constructor);
-  }
-}
-
-// Specific error types
-class NotFoundError extends AppError {
-  constructor(message = 'Resource not found') {
-    super(message, 404);
-    this.name = 'NotFoundError';
-  }
-}
-
-class ValidationError extends AppError {
-  constructor(message = 'Validation failed') {
-    super(message, 400);
-    this.name = 'ValidationError';
-  }
-}
-
-class UnauthorizedError extends AppError {
-  constructor(message = 'Unauthorized access') {
-    super(message, 401);
-    this.name = 'UnauthorizedError';
-  }
-}
-
-class ForbiddenError extends AppError {
-  constructor(message = 'Forbidden') {
-    super(message, 403);
-    this.name = 'ForbiddenError';
-  }
-}
-```
-
----
-
-## 🛠️ Comprehensive Error Middleware
-
-```javascript
-const errorHandler = (err, req, res, next) => {
-  // Log error details
-  console.error({
-    message: err.message,
-    stack: err.stack,
-    url: req.originalUrl,
-    method: req.method,
-    timestamp: new Date().toISOString()
-  });
-  
-  // Default error values
-  let statusCode = err.statusCode || 500;
-  let message = err.message || 'Internal Server Error';
-  
-  // Mongoose validation error
-  if (err.name === 'ValidationError') {
-    statusCode = 400;
-    message = Object.values(err.errors).map(e => e.message).join(', ');
-  }
-  
-  // Mongoose duplicate key error
-  if (err.code === 11000) {
-    statusCode = 400;
-    message = 'Duplicate field value entered';
-  }
-  
-  // Mongoose cast error (invalid ObjectId)
-  if (err.name === 'CastError') {
-    statusCode = 400;
-    message = 'Invalid ID format';
-  }
-  
-  // JWT errors
-  if (err.name === 'JsonWebTokenError') {
-    statusCode = 401;
-    message = 'Invalid token';
-  }
-  
-  if (err.name === 'TokenExpiredError') {
-    statusCode = 401;
-    message = 'Token expired';
-  }
-  
-  // Send error response
-  res.status(statusCode).json({
-    success: false,
-    error: {
-      message,
-      ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
-    }
-  });
-};
-
-module.exports = errorHandler;
-```
-
----
-
-## 🔍 Environment-Specific Error Responses
-
-```javascript
-const errorHandler = (err, req, res, next) => {
-  const statusCode = err.statusCode || 500;
-  
-  if (process.env.NODE_ENV === 'development') {
-    // Detailed error for development
-    res.status(statusCode).json({
-      success: false,
-      error: {
-        message: err.message,
-        statusCode,
-        stack: err.stack,
-        error: err
-      }
-    });
-  } else {
-    // Generic error for production
-    if (err.isOperational) {
-      // Operational, trusted error: send message to client
-      res.status(statusCode).json({
-        success: false,
-        error: {
-          message: err.message
-        }
-      });
-    } else {
-      // Programming or unknown error: don't leak details
-      console.error('ERROR 💥', err);
-      res.status(500).json({
-        success: false,
-        error: {
-          message: 'Something went wrong'
-        }
-      });
-    }
-  }
-};
-```
-
----
-
-## 🎯 Async Handler Wrapper
-
-```javascript
-// Wrapper to catch async errors
-const asyncHandler = (fn) => {
-  return (req, res, next) => {
-    Promise.resolve(fn(req, res, next)).catch(next);
+  const error = {
+    message: status === 500 && !isDev ? 'Something went wrong.' : err.message
   };
-};
+  if (isDev) error.stack = err.stack;
 
-// Or with async/await
-const asyncHandler = (fn) => {
-  return async (req, res, next) => {
-    try {
-      await fn(req, res, next);
-    } catch (error) {
-      next(error);
-    }
-  };
-};
+  res.status(status).json({ error });
+}
 
-// Usage
-app.get('/users/:id', asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id);
-  
-  if (!user) {
-    throw new NotFoundError('User not found');
-  }
-  
-  res.json(user);
-}));
+module.exports = errorMiddleware;
 ```
+
+| Situation | Response |
+|---|---|
+| `throw new NotFoundError('...')` | 404 `{ error: { message: '...' } }` |
+| A bug or database error, in production | 500 `{ error: { message: 'Something went wrong.' } }` |
+| The same, in development | 500 with the real message and the stack |
+
+All four parameters must be there, even when you don't use `next`: with three, Express treats it as a normal middleware.
 
 ---
 
-## 🔄 Multiple Error Middlewares
+## Unknown routes: 404 in JSON
+
+Without a route, Express answers with its own HTML page: `Cannot GET /api/genrse`. Add a middleware **after all routes**:
 
 ```javascript
-// 404 handler (if no route matched)
-app.use((req, res, next) => {
-  const error = new NotFoundError(`Route ${req.originalUrl} not found`);
-  next(error);
-});
+// src/middleware/notFound.js
+const { NotFoundError } = require('../errors');
 
-// Validation error handler
-app.use((err, req, res, next) => {
-  if (err.name === 'ValidationError') {
-    return res.status(400).json({
-      success: false,
-      error: {
-        message: 'Validation failed',
-        details: err.errors
-      }
-    });
-  }
-  next(err); // Pass to next error handler
-});
-
-// General error handler
-app.use((err, req, res, next) => {
-  const statusCode = err.statusCode || 500;
-  res.status(statusCode).json({
-    success: false,
-    error: {
-      message: err.message
-    }
-  });
-});
-```
-
----
-
-## 📊 Complete Example
-
-```javascript
-const express = require('express');
-const app = express();
-
-// Custom error classes
-class AppError extends Error {
-  constructor(message, statusCode) {
-    super(message);
-    this.statusCode = statusCode;
-    this.isOperational = true;
-  }
-}
-
-class NotFoundError extends AppError {
-  constructor(message) {
-    super(message, 404);
-  }
-}
-
-// Async handler
-const asyncHandler = fn => (req, res, next) => {
-  Promise.resolve(fn(req, res, next)).catch(next);
-};
-
-// Middleware
-app.use(express.json());
-
-// Routes
-app.get('/users/:id', asyncHandler(async (req, res) => {
-  const user = await getUserById(req.params.id);
-  
-  if (!user) {
-    throw new NotFoundError('User not found');
-  }
-  
-  res.json(user);
-}));
-
-app.post('/users', asyncHandler(async (req, res) => {
-  // Validate input
-  if (!req.body.email) {
-    throw new AppError('Email is required', 400);
-  }
-  
-  const user = await createUser(req.body);
-  res.status(201).json(user);
-}));
-
-// 404 handler
-app.use((req, res, next) => {
+function notFound(req, res, next) {
   next(new NotFoundError(`Route ${req.originalUrl} not found`));
-});
+}
 
-// Error handler
-app.use((err, req, res, next) => {
-  console.error({
-    message: err.message,
-    stack: err.stack,
-    url: req.originalUrl,
-    method: req.method
-  });
-  
-  const statusCode = err.statusCode || 500;
-  const message = err.isOperational 
-    ? err.message 
-    : 'Internal Server Error';
-  
-  res.status(statusCode).json({
-    success: false,
-    error: { message }
-  });
-});
-
-app.listen(3000);
+module.exports = notFound;
 ```
-
----
-
-## 🎨 Error Response Format Standards
 
 ```javascript
-// Success response
-{
-  "success": true,
-  "data": { ... }
-}
+// src/app.js, at the very end
+app.use('/api/genres', genres);
+app.use('/api/customers', customers);
+app.use('/api/users', users);
+app.use('/api/auth', auth);
 
-// Error response
-{
-  "success": false,
-  "error": {
-    "message": "User not found",
-    "statusCode": 404,
-    "timestamp": "2024-01-15T10:30:00.000Z",
-    "path": "/api/users/123"
-  }
-}
+app.use(notFound);           // nothing matched
+app.use(errorMiddleware);    // always last
 
-// Validation error response
-{
-  "success": false,
-  "error": {
-    "message": "Validation failed",
-    "statusCode": 400,
-    "details": {
-      "email": "Email is required",
-      "age": "Age must be a positive number"
-    }
-  }
-}
+module.exports = app;
 ```
+
+Order matters: middleware runs top to bottom. `notFound` before a route would block it; the error middleware before the routes would never see their errors.
 
 ---
 
-## 💡 Best Practices
-
-### ✅ DO's
+## The genres router, refactored
 
 ```javascript
-// ✅ Use custom error classes
-throw new NotFoundError('User not found');
+const asyncHandler = require('../middleware/asyncHandler');
+const { NotFoundError, ValidationError } = require('../errors');
 
-// ✅ Pass errors to next()
-next(error);
+router.get('/:id', asyncHandler(async (req, res) => {
+  const genre = await Genre.findById(req.params.id);
+  if (!genre) throw new NotFoundError('The genre with the given ID was not found.');
+  res.send(genre);
+}));
 
-// ✅ Define error middleware LAST
-app.use(errorHandler);
+router.post('/', auth, asyncHandler(async (req, res) => {
+  const { error } = validate(req.body);
+  if (error) throw new ValidationError(error.details[0].message);
 
-// ✅ Use async wrappers
-app.get('/route', asyncHandler(async (req, res) => { ... }));
-
-// ✅ Log errors properly
-logger.error('Error details', { error, context });
+  const genre = await Genre.create({ name: req.body.name });
+  res.status(201).send(genre);
+}));
 ```
 
-### ❌ DON'Ts
+No `res.status(...).send(...)` for errors anywhere in the router: a route **throws**, one place **answers**. This is lab 11, R3–R5.
+
+---
+
+## Errors you didn't throw
+
+Some errors come from libraries. Teach the error middleware to recognise them, so they don't all end up as 500:
+
+| Error | From | Should be |
+|---|---|---|
+| `err.name === 'CastError'` | Mongoose: invalid ObjectId | 400 or 404 |
+| `err.code === 11000` | MongoDB: duplicate key | 409 |
+| `err instanceof mongoose.Error.ValidationError` | Mongoose: schema validation | 400 |
+| `err.type === 'entity.parse.failed'` | `express.json()`: invalid JSON body | 400 |
 
 ```javascript
-// ❌ Don't forget the 4th parameter
-app.use((err, req, res) => { ... }); // Won't work!
-
-// ❌ Don't send HTML in API errors
-res.status(500).send('<h1>Error</h1>');
-
-// ❌ Don't expose stack traces in production
-res.json({ error: err.stack }); // Security risk!
-
-// ❌ Don't forget to call next() in async routes
-try {
-  await something();
-} catch (err) {
-  // Forgot next(err) - request hangs!
+if (err instanceof mongoose.Error.ValidationError) {
+  return res.status(400).json({ error: { message: err.message } });
 }
 ```
 
----
-
-## Practice (not graded)
-
-Build an Express API with:
-1. Custom error classes hierarchy
-2. Async handler wrapper
-3. Comprehensive error middleware
-4. 404 handler
-5. Environment-specific responses
-6. Proper error logging
+Not required in lab 11, but a strong addition to your final project: with these, no client mistake ever shows up as a 500.
 
 ---
 
-[⬅️ Previous: Async Errors](./03-async-errors.md) | [🏠 Home](../README.md) | [➡️ Next: Best Practices](./05-best-practices.md)
+## Check yourself
+
+1. Why does the error middleware need four parameters, even if `next` is never used?
+2. What happens when you put `app.use(notFound)` **before** `app.use('/api/genres', genres)`?
+3. A client sends `{ "name": "Comedy"` (no closing brace). What does the lab 11 middleware answer, and what would be better?
+
+---
+
+[← Async errors](./03-async-errors.md) · [Chapter 11](./01-introduction.md) · [Next: Best practices & lab →](./05-best-practices.md)

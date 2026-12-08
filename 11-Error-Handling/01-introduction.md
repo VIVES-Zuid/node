@@ -1,121 +1,81 @@
-# 🚨 Error Handling in Node.js
+# Chapter 11: Error Handling
 
-> **Chapter 11: Introduction to Error Handling**
-
----
-
-## 📋 Overview
-
-Error handling is a **critical aspect** of building robust Node.js applications. Proper error handling ensures:
-
-- 🛡️ **Application stability**
-- 🔍 **Better debugging experience**
-- 👥 **Improved user experience**
-- 🔒 **Security** (no sensitive data leaks)
+So far every route decides for itself how to answer an error: `res.status(404).send(...)` here, a crash with an HTML stack trace there. This chapter gives the Vivesbib API **one** place that turns every error into the same clean JSON response.
 
 ---
 
-## 🎯 Learning Objectives
+## What you'll be able to do
 
-By the end of this chapter, you will understand:
-
-1. ✅ Different types of errors in Node.js
-2. ✅ Synchronous vs asynchronous error handling
-3. ✅ Try-catch blocks and when to use them
-4. ✅ Error-first callbacks pattern
-5. ✅ Promise error handling
-6. ✅ Async/await error handling
-7. ✅ Express.js error middleware
-8. ✅ Best practices for production
+- Tell an operational error from a programmer error, and handle each correctly
+- Throw your own error classes with a status code
+- Explain how errors in `async` handlers reach Express, in Express 4 and 5
+- Write an error middleware and a 404 middleware for unknown routes
+- Answer errors in one consistent JSON shape, without leaking internal details
 
 ---
 
-## 🔴 Why Error Handling Matters
+## Two kinds of errors
 
-```mermaid
-graph TD
-    A[❌ Poor Error Handling] --> B[App Crashes]
-    A --> C[Security Vulnerabilities]
-    A --> D[Poor User Experience]
-    A --> E[Hard to Debug]
-    
-    F[✅ Good Error Handling] --> G[Graceful Degradation]
-    F --> H[Secure Applications]
-    F --> I[Better UX]
-    F --> J[Easy Debugging]
-    
-    style A fill:#ff6b6b,stroke:#c92a2a,color:#fff
-    style F fill:#51cf66,stroke:#2f9e44,color:#fff
-```
+| | Operational error | Programmer error |
+|---|---|---|
+| What | Something that **can** go wrong in a correct program | A **bug** |
+| Examples | Invalid input, unknown id, database down, wrong password | `undefined.name`, a typo in a variable, a wrong query |
+| What to do | Expect it, answer with a clear 4xx or 5xx | Fix the code. In production: log it, answer a general 500 |
+| The client should see | What went wrong and how to fix it | `Something went wrong.`, nothing more |
+
+Most of this chapter is about operational errors. Programmer errors you can't handle away: you can only make sure they're logged and don't leak details.
 
 ---
 
-## 📊 Types of Errors
+## Before and after
 
-| Error Type | Description | Example |
-|------------|-------------|---------|
-| **Syntax Errors** | Code parsing errors | Missing parenthesis |
-| **Runtime Errors** | Errors during execution | `undefined.method()` |
-| **Logical Errors** | Wrong logic/algorithm | Incorrect calculation |
-| **Operational Errors** | Expected failures | Network timeout, DB connection fail |
-| **Programmer Errors** | Bugs in code | Passing wrong type to function |
-
----
-
-## 💡 Key Concepts
-
-### Operational vs Programmer Errors
-
-**🔧 Operational Errors** (Expected & Recoverable)
-- Network failures
-- Database unavailable
-- Invalid user input
-- File not found
-
-**🐛 Programmer Errors** (Bugs - Should NOT be caught)
-- Calling undefined function
-- Passing wrong types
-- Logic errors
-- Forgetting to handle promises
-
----
-
-## 🎨 The Error Object
+Before, a missing genre:
 
 ```javascript
-const error = new Error('Something went wrong!');
-
-console.log(error.name);      // 'Error'
-console.log(error.message);   // 'Something went wrong!'
-console.log(error.stack);     // Stack trace
+if (!genre) return res.status(404).send('The genre with the given ID was not found.');
 ```
 
-### Built-in Error Types
+After:
 
 ```javascript
-// ReferenceError - variable doesn't exist
-console.log(nonExistentVar);
-
-// TypeError - wrong type
-null.method();
-
-// RangeError - value out of range
-new Array(-1);
-
-// SyntaxError - invalid syntax
-eval('foo bar');
+if (!genre) throw new NotFoundError('The genre with the given ID was not found.');
 ```
 
----
+And **every** error in the API, from any route, answers in the same shape:
 
-## 🚀 What's Next?
+```json
+{ "error": { "message": "The genre with the given ID was not found." } }
+```
 
-In the following slides, we'll dive deep into:
-- Handling synchronous errors
-- Handling asynchronous errors
-- Express.js error middleware
-- Best practices and patterns
+A client (a front end, a mobile app, a test) now handles all errors with one piece of code.
 
 ---
 
-[🏠 Home](../README.md) | [➡️ Next: Synchronous Error Handling](./02-synchronous-errors.md)
+## In class (2 hours)
+
+| Time | What |
+|---|---|
+| 0:00–0:10 | Questions about chapter 10 and lab 10 |
+| 0:10–0:30 | Page 2: `throw`, `try`/`catch`, custom error classes |
+| 0:30–0:55 | Page 3: errors in async code, how Express 5 catches them, `asyncHandler` |
+| 0:55–1:30 | Page 4, live: error middleware, 404 for unknown routes, refactoring the genres router |
+| 1:30–1:45 | Page 5: leaking details, logging, crashing on purpose |
+| 1:45–2:00 | In-class exercise: trigger every error (page 5) · start lab 11 |
+
+At home: lab 11. Step 10 of your final project: one error shape for the whole API (see the [project schedule](../PROJECT-SCHEDULE.md)).
+
+---
+
+## Pages
+
+| # | Page | Topic |
+|---|---|---|
+| 1 | Introduction | This page |
+| 2 | [Synchronous errors](./02-synchronous-errors.md) | `Error`, `throw`, `try`/`catch`, custom error classes |
+| 3 | [Async errors](./03-async-errors.md) | Promises, `await`, Express 4 vs 5, `asyncHandler` |
+| 4 | [Errors in Express](./04-express-errors.md) | Error middleware, `notFound`, the refactored router |
+| 5 | [Best practices & lab](./05-best-practices.md) | Security, logging, process handlers, exercise, **Lab 11** |
+
+---
+
+[Course home](../README.md) · [← Chapter 10](../10-Auth-And-Auth/01-intro.md) · [Next: Synchronous errors →](./02-synchronous-errors.md)
