@@ -1,274 +1,108 @@
-# 📄 package.json
-
-## 🎯 What is package.json?
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### The Heart of Every Node.js Project
-
-Configuration file containing project metadata and dependencies
-
-</div>
+# package.json
 
 ---
 
-## 📦 Purpose of package.json
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #333;">
-
-The `package.json` file stores information about your application:
-
-- 📝 **Project metadata** (name, version, description)
-- 📦 **Dependencies** (packages your app needs)
-- 🔧 **Scripts** (commands you can run)
-- 👤 **Author information**
-- 📜 **License**
-- 🔗 **Repository information**
-
-### Every Node.js project that uses npm has this file!
-
-</div>
-
----
-
-## 🏗️ Creating package.json
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #333;">
-
-### Step-by-Step Setup
+## The ID card of your project
 
 ```bash
-# Create a new project directory
-milan@nodeVb〽 mkdir npm-demo
-milan@nodeVb〽 cd npm-demo
-
-# Initialize npm (interactive wizard)
-milan@npm-demo〽 npm init
+mkdir npm-demo && cd npm-demo
+npm init -y
 ```
 
-**npm will ask you questions:**
-
-```
-This utility will walk you through creating a package.json file.
-It only covers the most common items, and tries to guess sensible defaults.
-
-package name: (npm-demo) 
-version: (1.0.0) 
-description: My first npm project
-entry point: (index.js) 
-test command: 
-git repository: 
-keywords: 
-author: Your Name
-license: (ISC) 
-```
-
-</div>
-
----
-
-## ⚡ Quick Initialization
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; border-left: 5px solid #ff9800; color: #333;">
-
-### Skip the Wizard
-
-Use the `-y` or `--yes` flag to accept all defaults:
-
-```bash
-milan@npm-demo〽 npm init --yes
-```
-
-**Output:**
-
-```bash
-Wrote to /Users/milan/Dev/npm-demo/package.json:
-
-{
-  "name": "npm-demo",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC"
-}
-```
-
-You can edit it later!
-
-</div>
-
----
-
-## 📋 package.json Structure
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #333;">
-
-### Common Fields
+`-y` accepts all defaults (without it, npm asks a question per field). Result:
 
 ```json
 {
   "name": "npm-demo",
   "version": "1.0.0",
-  "description": "A demo Node.js project",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
-    "test": "jest"
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": ["demo", "nodejs"],
-  "author": "Your Name <your.email@example.com>",
-  "license": "MIT",
+  "license": "ISC"
+}
+```
+
+Every project that uses npm has one. It's a plain JSON file: edit it by hand when you need to.
+
+---
+
+## The fields that matter
+
+A `package.json` like the one in your labs:
+
+```json
+{
+  "name": "node-lab-04-express-api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"test/**/*.test.js\""
+  },
   "dependencies": {
-    "express": "^5.2.1"
+    "express": "^5.3.0",
+    "joi": "^18.2.9"
   },
   "devDependencies": {
-    "jest": "^30.2.0"
+    "supertest": "^7.3.1"
   }
 }
 ```
 
-</div>
+| Field | Meaning |
+|---|---|
+| `name`, `version` | Required to publish; lowercase, no spaces |
+| `private: true` | npm refuses to publish it by accident |
+| `main` | The file others get when they `require` your package |
+| `scripts` | Commands you run with `npm run <name>` |
+| `dependencies` | Packages your app needs to **run** |
+| `devDependencies` | Packages you only need to **develop** (tests, tools) |
 
 ---
 
-## 🔑 Important Fields Explained
+## npm scripts
 
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e3f2fd; color: #333;">
-<th style="padding: 15px;">Field</th>
-<th style="padding: 15px;">Description</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>name</strong></td>
-<td style="padding: 15px;">Package name (must be unique if publishing)</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #333;">
-<td style="padding: 15px;"><strong>version</strong></td>
-<td style="padding: 15px;">Current version (follows SemVer)</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>main</strong></td>
-<td style="padding: 15px;">Entry point file</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #333;">
-<td style="padding: 15px;"><strong>scripts</strong></td>
-<td style="padding: 15px;">Commands you can run with npm</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>dependencies</strong></td>
-<td style="padding: 15px;">Production dependencies</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #333;">
-<td style="padding: 15px;"><strong>devDependencies</strong></td>
-<td style="padding: 15px;">Development-only dependencies</td>
-</tr>
-</table>
+Scripts give every project the same commands, whatever is behind them:
+
+| You type | npm runs |
+|---|---|
+| `npm start` | `node src/server.js` |
+| `npm run dev` | `node --watch src/server.js` |
+| `npm test` | `node --test "test/**/*.test.js"` |
+
+`start` and `test` are special: you can leave out `run`. All others need `npm run <name>`.
+
+Why bother? A hosting platform runs `npm start`, a teammate runs `npm test`, and neither needs to know which file starts your app. Your final project is started exactly like that (H3: "the app starts from a clean clone with the documented steps").
 
 ---
 
-## 🎯 var, let, or const?
+## Aside: `const`, `let` and `var`
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #333;">
+You'll see all three in code on the internet. In this course:
 
-### JavaScript Variable Declaration (ES6+)
-
-Since ES6 (2015), we have three ways to declare variables:
-
-### `var` - The Old Way ❌
+| | Reassign? | Scope | Use |
+|---|---|---|---|
+| `const` | No | Block `{ }` | **Default**: `require`, functions, objects, arrays |
+| `let` | Yes | Block `{ }` | Counters, values that really change |
+| `var` | Yes | Whole function | Don't: old JavaScript |
 
 ```javascript
-var greeter = "hey hi";
-var greeter = "say Hello instead"; // Can redeclare
-greeter = "changed again";          // Can change
+const courses = [];
+courses.push({ id: 1 });   // allowed: the array changes, the variable doesn't
+courses = [];              // TypeError: Assignment to constant variable
 ```
 
-**Problems:**
-- Function-scoped (not block-scoped)
-- Can be redeclared
-- Hoisting issues
-
-</div>
+`const` means the **variable** can't point to something else, not that the object is frozen.
 
 ---
 
-## 📝 let and const
+## Check yourself
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #333;">
-
-### `let` - Block-Scoped Variable ✅
-
-```javascript
-let greeting = "say Hi";
-greeting = "say Hello instead";     // ✅ Can change
-
-let greeting = "say Hello instead"; // ❌ Cannot redeclare
-// Error: Identifier 'greeting' has already been declared
-```
-
-**Use for:** Values that will change
+1. What's the difference between `npm start` and `npm run dev` in a lab template, and when do you use which?
+2. Why does a hosting platform want a `start` script instead of `node src/server.js`?
 
 ---
 
-### `const` - Block-Scoped Constant ✅✅
-
-```javascript
-const greeting = "say Hi";
-greeting = "say Hello instead";     // ❌ Cannot change
-// Error: Assignment to constant variable
-
-const greeting = "say Hello instead"; // ❌ Cannot redeclare
-// Error: Identifier 'greeting' has already been declared
-```
-
-**Use for:** Values that won't change (most cases!)
-
-</div>
-
----
-
-## 💡 Best Practice
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #333;">
-
-### Modern JavaScript
-
-```javascript
-// ✅ GOOD: Use const by default
-const name = "Alice";
-const age = 25;
-
-// ✅ GOOD: Use let when value will change
-let counter = 0;
-counter++;
-
-// ❌ AVOID: var has confusing behavior
-var oldStyle = "avoid this";
-```
-
-**Rule of thumb:**
-1. Always use `const` first
-2. Only use `let` if the value must change
-3. Never use `var` in modern code
-
-</div>
-
----
-
-## 🔜 What's Next?
-
-Now that you have a `package.json` file, let's learn how to **install third-party packages**!
-
----
-
-<div style="text-align: center; padding: 20px; color: #333;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 3 Home](./README.md)
-
-[← Previous: What is NPM](./01-what-is-npm.md) | [Next: Installing Packages →](./03-installing-packages.md)
-
-</div>
+[← What is npm?](./01-what-is-npm.md) · [Chapter 3](./README.md) · [Next: Installing packages →](./03-installing-packages.md)

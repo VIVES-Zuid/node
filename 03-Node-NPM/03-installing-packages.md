@@ -1,297 +1,115 @@
-# 📥 Installing Packages
-
-## 🎯 Adding Third-Party Libraries
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Extend Your App with npm Packages
-
-Install and use packages from the npm registry
-
-</div>
+# Installing Packages
 
 ---
 
-## 📦 Installing a Package
+## Install lodash
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #333;">
-
-### Example: Installing Underscore
-
-Underscore is a popular JavaScript utility library.
-
-**Find it on npm:**
-🔗 https://www.npmjs.com/package/underscore
-
-**Install it:**
+[lodash](https://www.npmjs.com/package/lodash) is a library of small helper functions. Lab 03 uses it.
 
 ```bash
-milan@npm-demo〽 npm i underscore
+npm i lodash
+```
 
-added 1 package, and audited 2 packages in 2s
-
+```
+added 1 package, and audited 2 packages in 1s
 found 0 vulnerabilities
-milan@npm-demo〽
 ```
 
-</div>
+Three things changed:
+
+| What | Why |
+|---|---|
+| `package.json` got `"dependencies": { "lodash": "^4.18.1" }` | So `npm install` on another machine installs it too |
+| A folder `node_modules/lodash/` | The code of the package |
+| A file `package-lock.json` | The **exact** versions that were installed (page 4) |
 
 ---
 
-## 📝 What Happened?
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #333;">
-
-### Three Things Changed
-
-**1. package.json Updated**
-
-```json
-{
-  "dependencies": {
-    "underscore": "^1.13.8"
-  }
-}
-```
-
-**2. node_modules Folder Created**
-
-```
-npm-demo/
-├── node_modules/
-│   └── underscore/
-├── package.json
-└── package-lock.json
-```
-
-**3. package-lock.json Created**
-
-Locks exact versions of all dependencies.
-
-</div>
-
----
-
-## ⚠️ Old Syntax (No Longer Needed)
-
-<div style="background-color: #fff3e0; padding: 20px; border-radius: 10px; border-left: 5px solid #ff9800; color: #333;">
-
-### Before npm 5
-
-You had to use `--save`:
-
-```bash
-npm install package --save  # ❌ No longer needed
-```
-
-### Now (npm 5+)
-
-Automatically saves to package.json:
-
-```bash
-npm i package  # ✅ Automatically saves
-```
-
-</div>
-
----
-
-## 💻 Using the Installed Package
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #333;">
-
-### Create index.js
+## Use it
 
 ```javascript
-const _ = require('underscore');
+const _ = require('lodash');
 
-// Use underscore's contains method
-const result = _.contains([1, 2, 3], 2);
-console.log(result);
+_.round(3.14159, 2);   // 3.14
+_.round(1.005, 2);     // 1.01
+_.chunk([1, 2, 3, 4, 5], 2);    // [[1, 2], [3, 4], [5]]
+_.pick({ name: 'Ann', password: 'x' }, ['name']);   // { name: 'Ann' }
 ```
 
-**Run it:**
+Why not `Math.round(1.005 * 100) / 100`? Try it: it gives `1`, because `1.005` can't be stored exactly as a floating-point number. lodash handles that for you. That's the point of a package: someone already solved the annoying edge cases.
 
-```bash
-milan@npm-demo〽 node index.js
-true
-milan@npm-demo〽
-```
-
-</div>
-
-> 📖 **Documentation:** http://underscorejs.org/
+You'll meet `_.pick` again in chapter 10: to send a user back **without** their password.
 
 ---
 
-## 🤖 Example: AI Sentiment Analysis
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #333;">
-
-### Installing the sentiment Package
-
-The `sentiment` package uses AI to analyze text and determine if it's positive, negative, or neutral. No API keys needed!
-
-🔗 https://www.npmjs.com/package/sentiment
-
-**Install it:**
+## Something more fun: sentiment
 
 ```bash
-milan@npm-demo〽 npm i sentiment
-
-added 1 package, and audited 3 packages in 2s
-
-found 0 vulnerabilities
-milan@npm-demo〽
+npm i sentiment
 ```
-
-</div>
-
----
-
-## 💻 Using the Sentiment Package
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #333;">
-
-### Create sentiment.js
 
 ```javascript
 const Sentiment = require('sentiment');
 const sentiment = new Sentiment();
 
-const result1 = sentiment.analyze('This course is amazing and I love Node.js!');
-console.log(result1.score);        // 5 (positive)
-console.log(result1.comparative);  // 0.556
-
-const result2 = sentiment.analyze('This is terrible and boring.');
-console.log(result2.score);        // -5 (negative)
-console.log(result2.comparative);  // -1
-
-const result3 = sentiment.analyze('The sky is blue.');
-console.log(result3.score);        // 0 (neutral)
+console.log(sentiment.analyze('This course is amazing and I love Node.js!').score);  // 7
+console.log(sentiment.analyze('This is terrible and boring.').score);               // -6
+console.log(sentiment.analyze('The sky is blue.').score);                           // 0
 ```
 
-**Run it:**
+It works with a word list: every word has a score (`amazing` +4, `love` +3, `terrible` -3...), and the result is the sum. No AI, no API key: just a package someone published.
+
+---
+
+## How `require` finds a package
+
+```javascript
+require('node:fs');      // 1. a built-in module
+require('./logger');     // 2. a file, relative to this file (starts with ./ or ../)
+require('lodash');       // 3. a package in node_modules
+```
+
+For a package, Node.js looks in `./node_modules`, then `../node_modules`, and so on up to the root: the `paths` list you saw in `module` in chapter 2.
+
+It then reads `node_modules/lodash/package.json` and loads the file named in `main`.
+
+---
+
+## Inside `node_modules`
 
 ```bash
-milan@npm-demo〽 node sentiment.js
-5
-0.5555555555555556
--5
--1
-0
-milan@npm-demo〽
+npm i mongoose
+ls node_modules
 ```
 
-</div>
+You asked for **one** package, but `node_modules` contains dozens: mongoose has its own dependencies (`mongodb`, `bson`...), and those have dependencies too.
 
-> 📖 **Documentation:** https://www.npmjs.com/package/sentiment
+```bash
+npm list            # your direct dependencies
+npm list --all      # the whole tree
+```
+
+npm installs everything as flat as possible in one `node_modules` folder, so a package used by five others is installed only once.
 
 ---
 
-## 🔍 How require() Works
+## Exercise
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #333;">
+5 minutes:
 
-### Search Order
-
-When you `require('package')`, Node.js searches in this order:
-
-**1. Core Modules**
-```javascript
-require('fs')        // ✅ Built-in module
-require('node:fs')   // ✅ Explicit core module
-```
-
-**2. File or Directory**
-```javascript
-require('./logger')     // ✅ Local file
-require('./lib/utils')  // ✅ Local directory
-```
-
-**3. node_modules**
-```javascript
-require('underscore')   // ✅ npm package
-require('express')      // ✅ npm package
-```
-
-</div>
+1. Create a new project and install `mongoose`.
+2. Which version was installed? Check in `package.json` **and** with `npm list`.
+3. Open `node_modules/mongoose/package.json`. Which packages does mongoose depend on?
+4. How many folders are in `node_modules`? (`ls node_modules | wc -l`, or count in VS Code)
 
 ---
 
-## 🧪 Lab: Install Mongoose
+## Check yourself
 
-<div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 25px; border-radius: 15px; color: white;">
-
-### Practice Exercise
-
-1. Create a new project directory
-2. Initialize npm
-3. Install the `mongoose` package
-4. Check the installed version
-5. Explore the two package.json files (yours and mongoose's)
-6. Look inside the node_modules folder
-
-**Questions:**
-- What version was installed?
-- How many files are in node_modules?
-- What dependencies does mongoose have?
-
-</div>
+1. Why does `_.round(1.005, 2)` give `1.01` while `Math.round(1.005 * 100) / 100` gives `1`?
+2. `require('Lodash')` fails on Linux but works on your Mac. Why?
+3. You delete the `node_modules` folder. What do you lose, and how do you get it back?
 
 ---
 
-## 📁 node_modules Directory
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #333;">
-
-### What's Inside?
-
-The `node_modules` folder contains:
-- Your direct dependencies
-- Dependencies of your dependencies
-- All their dependencies (recursive)
-
-### Example Structure
-
-```
-node_modules/
-├── underscore/
-│   ├── package.json
-│   ├── underscore.js
-│   └── ...
-├── express/
-│   ├── package.json
-│   ├── lib/
-│   └── ...
-└── ... (many more!)
-```
-
-</div>
-
----
-
-## 🎯 Key Points
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; color: #333;">
-
-### Installing Packages
-
-✅ Use `npm i package-name` to install  
-✅ Automatically adds to package.json  
-✅ Creates node_modules folder  
-✅ Use `require('package-name')` in your code  
-✅ Core modules don't need installation  
-✅ Local files need `./` prefix
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #333;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 3 Home](./README.md)
-
-[← Previous: package.json](./02-package-json.md) | [Next: Semantic Versioning →](./04-semantic-versioning.md)
-
-</div>
+[← package.json](./02-package-json.md) · [Chapter 3](./README.md) · [Next: Semantic versioning →](./04-semantic-versioning.md)

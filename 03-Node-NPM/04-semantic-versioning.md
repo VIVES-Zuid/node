@@ -1,324 +1,94 @@
-# 🔢 Semantic Versioning
-
-## 🎯 Understanding Version Numbers
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### SemVer: Major.Minor.Patch
-
-Learn to read and manage package versions
-
-</div>
+# Semantic Versioning
 
 ---
 
-## 📊 What is Semantic Versioning?
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #333;">
-
-### Version Format
+## Major.Minor.Patch
 
 ```
-^1.8.3
+5.2.1
+│ │ └─ patch: bug fix, nothing else changes
+│ └─── minor: new features, existing code keeps working
+└───── major: breaking changes, your code may need changes
 ```
 
-Breaking it down:
+| From → to | Kind | Example | Safe? |
+|---|---|---|---|
+| 5.2.1 → 5.2.2 | Patch | A bug fixed | Yes |
+| 5.2.1 → 5.3.0 | Minor | A new option added | Should be |
+| 5.2.1 → 6.0.0 | Major | A function removed or renamed | Read the changelog first |
 
-| Symbol | Version | Type | Meaning |
-|--------|---------|------|---------|
-| `^` | **Caret** | Modifier | Compatible updates allowed |
-| `1` | **Major** | Breaking | Incompatible API changes |
-| `8` | **Minor** | Feature | New features (backwards-compatible) |
-| `3` | **Patch** | Fix | Bug fixes (backwards-compatible) |
-
-</div>
+This is a promise by the package author, not a guarantee. That's why you test after every update.
 
 ---
 
-## 🔄 Version Modifiers
+## A real major version: Express 4 → 5
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #333;">
+Express 5 (2024) is a major version. Some changes:
 
-### Caret (^) - Default
+| Express 4 | Express 5 |
+|---|---|
+| `req.body` is `{}` without `express.json()` | `req.body` is `undefined` |
+| Errors in `async` handlers crash or hang the request | Express catches them and calls the error handler (chapter 11) |
+| `app.get('*', ...)` | `app.get('/*splat', ...)` |
+
+Code written for Express 4 mostly works, but not always. That's exactly what the major number warns you about.
+
+---
+
+## Version ranges in package.json
 
 ```json
-"underscore": "^1.8.3"
-```
-
-**Allows:** Minor and patch updates
-- ✅ 1.8.4 (patch)
-- ✅ 1.9.0 (minor)
-- ❌ 2.0.0 (major - breaking)
-
----
-
-### Tilde (~) - More Restrictive
-
-```json
-"underscore": "~1.8.3"
-```
-
-**Allows:** Only patch updates
-- ✅ 1.8.4 (patch)
-- ❌ 1.9.0 (minor)
-- ❌ 2.0.0 (major)
-
----
-
-### Exact Version - Most Restrictive
-
-```json
-"underscore": "1.8.3"
-```
-
-**Allows:** Nothing - only this exact version
-
-</div>
-
----
-
-## 📈 Version Number Meanings
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #333;">
-
-### Major Version (1.x.x)
-
-**Breaking changes** that are NOT backwards-compatible
-
-```
-1.8.3 → 2.0.0
-```
-
-**Examples:**
-- Removed functions
-- Changed API signatures
-- Renamed modules
-- Different behavior
-
-⚠️ **May break your code!**
-
----
-
-### Minor Version (x.8.x)
-
-**New features** that ARE backwards-compatible
-
-```
-1.8.3 → 1.9.0
-```
-
-**Examples:**
-- New functions added
-- New optional parameters
-- Performance improvements
-- New features
-
-✅ **Safe to update**
-
----
-
-### Patch Version (x.x.3)
-
-**Bug fixes** that don't add features
-
-```
-1.8.3 → 1.8.4
-```
-
-**Examples:**
-- Security fixes
-- Bug fixes
-- Documentation updates
-
-✅ **Should always update**
-
-</div>
-
----
-
-## 📖 Alternative Notation
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #333;">
-
-### Using X for Wildcards
-
-Sometimes you'll see:
-
-```json
-"package": "1.x"
-```
-
-This is equivalent to:
-
-```json
-"package": "^1.0.0"
-```
-
-**Meaning:** Any version 1.x.x
-
-</div>
-
----
-
-## 🔍 Checking Versions
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #333;">
-
-### In package.json
-
-Look at your dependencies:
-
-```json
-{
-  "dependencies": {
-    "express": "^5.2.1",
-    "mongoose": "~9.2.1",
-    "lodash": "4.17.23"
-  }
+"dependencies": {
+  "express": "^5.2.1",
+  "mongoose": "~9.2.1",
+  "lodash": "4.18.1"
 }
 ```
 
----
-
-### With npm list
-
-```bash
-milan@npm-demo〽 npm list
-npm-demo@1.0.0 /Users/milan/Dev/nodeVb/npm-demo
-├── mongoose@9.2.1
-└── underscore@1.13.8
-```
-
-**With depth:**
-
-```bash
-milan@npm-demo〽 npm list --depth=1
-npm-demo@1.0.0 /Users/milan/Dev/nodeVb/npm-demo
-├─┬ mongoose@9.2.1
-│ ├── bson@6.10.3
-│ ├── mongodb@6.15.0
-│ └── ...
-└── underscore@1.13.8
-```
-
-</div>
+| Notation | Allows | Example: may become |
+|---|---|---|
+| `^5.2.1` (caret: npm's default) | Minor and patch | 5.2.9, 5.9.0, **not** 6.0.0 |
+| `~9.2.1` (tilde) | Patch only | 9.2.7, **not** 9.3.0 |
+| `4.18.1` | Exactly this version | only 4.18.1 |
+| `*` | Anything | Don't |
 
 ---
 
-## 📦 View Package Information
+## `package-lock.json`
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #333;">
+`^5.2.1` is a **range**. Without anything else, two people running `npm install` a month apart could get different versions.
 
-### npm view
+`package-lock.json` records the **exact** version of every installed package, including the dependencies of dependencies:
 
-Get detailed package information:
+| | `package.json` | `package-lock.json` |
+|---|---|---|
+| Contains | What you **allow** (`^5.2.1`) | What is **installed** (`5.2.1`, with a checksum) |
+| Written by | You (and `npm i <pkg>`) | npm, never by hand |
+| Commit to Git? | Yes | **Yes** |
 
 ```bash
-milan@npm-demo〽 npm view mongoose
-
-mongoose@9.2.1 | MIT | deps: 4 | versions: 1050
-Mongoose MongoDB ODM
-https://mongoosejs.com
-
-dependencies:
-bson: ^6.10.3
-mongodb: ~6.15.0
-mpath: ^0.9.0
-...
+npm ci      # install exactly what package-lock.json says (CI servers, deployment)
 ```
 
 ---
 
-### View Just Dependencies
+## Look it up
 
 ```bash
-milan@npm-demo〽 npm view mongoose dependencies
-
-{
-  'bson': '^6.10.3',
-  'mongodb': '~6.15.0',
-  'mpath': '^0.9.0',
-  ...
-}
+npm list                        # installed versions in this project
+npm view mongoose version       # latest version on the registry
+npm view mongoose versions      # every published version
+npm view mongoose dependencies  # what it depends on
 ```
 
 ---
 
-### View All Versions
+## Check yourself
 
-```bash
-milan@npm-demo〽 npm view mongoose versions
-
-[
-  '0.0.1',
-  '0.0.2',
-  '0.0.3',
-  ...
-  '8.13.2',
-  '9.2.1'
-]
-```
-
-</div>
+1. Your `package.json` says `"express": "^5.0.0"`. Express 5.4.0 and 6.0.0 are out. Which one does `npm update` install?
+2. Why do you commit `package-lock.json`, but not `node_modules`?
+3. A package goes from 2.9.0 to 3.0.0. What do you do before updating?
 
 ---
 
-## 🎯 Best Practices
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #333;">
-
-### Version Management
-
-✅ **DO:** Use `^` for most dependencies (allows minor updates)  
-✅ **DO:** Read changelog before major updates  
-✅ **DO:** Test after updating dependencies  
-✅ **DO:** Keep dependencies reasonably up-to-date  
-
-❌ **DON'T:** Use exact versions unless necessary  
-❌ **DON'T:** Update major versions without testing  
-❌ **DON'T:** Ignore security updates  
-❌ **DON'T:** Let dependencies get too old
-
-</div>
-
----
-
-## 📊 Quick Reference
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #e3f2fd; color: #333;">
-<th style="padding: 15px;">Notation</th>
-<th style="padding: 15px;">Updates Allowed</th>
-<th style="padding: 15px;">Example</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><code>^1.8.3</code></td>
-<td style="padding: 15px;">Minor & Patch</td>
-<td style="padding: 15px;">1.8.3 → 1.9.5 ✅</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #333;">
-<td style="padding: 15px;"><code>~1.8.3</code></td>
-<td style="padding: 15px;">Patch only</td>
-<td style="padding: 15px;">1.8.3 → 1.8.9 ✅</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><code>1.8.3</code></td>
-<td style="padding: 15px;">None</td>
-<td style="padding: 15px;">Only 1.8.3</td>
-</tr>
-<tr style="background-color: #f5f5f5; color: #333;">
-<td style="padding: 15px;"><code>*</code></td>
-<td style="padding: 15px;">All</td>
-<td style="padding: 15px;">Latest version ⚠️</td>
-</tr>
-</table>
-
----
-
-<div style="text-align: center; padding: 20px; color: #333;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 3 Home](./README.md)
-
-[← Previous: Installing Packages](./03-installing-packages.md) | [Next: Managing Dependencies →](./05-managing-dependencies.md)
-
-</div>
+[← Installing packages](./03-installing-packages.md) · [Chapter 3](./README.md) · [Next: Managing dependencies →](./05-managing-dependencies.md)

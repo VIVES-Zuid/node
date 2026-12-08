@@ -1,456 +1,92 @@
-# 📤 Publishing Packages
+# Publishing Packages
 
-## 🎯 Share Your Code with the World
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Publish Your Own npm Package
-
-Contribute to the npm ecosystem!
-
-</div>
+Optional: publishing is not graded, but doing it once shows you how the registry works from the other side.
 
 ---
 
-## 🏗️ Creating a Package
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #333;">
-
-### Step 1: Create Your Project
+## A package of your own
 
 ```bash
-# Create project directory
-mkdir vives-lib
-cd vives-lib
-
-# Initialize npm
-npm init
-```
-
-### Step 2: Create Your Module
-
-**index.js:**
-
-```javascript
-module.exports.add = function(a, b) {
-    return a + b;
-};
-
-module.exports.multiply = function(a, b) {
-    return a * b;
-};
-```
-
-</div>
-
----
-
-## 👤 npm Account Setup
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #333;">
-
-### Create an Account
-
-**Option 1: On the website**
-- Go to [npmjs.com](https://www.npmjs.com/)
-- Click "Sign Up"
-- Fill in details
-
-**Option 2: Via command line**
-
-```bash
-npm adduser
-```
-
-### Login
-
-```bash
-milan@vives-lib〽 npm login
-npm notice Log in on https://registry.npmjs.org/
-Username: vives
-Password: 
-Email: (this IS public) milan.dima@vives.be
-Logged in as vives on https://registry.npmjs.org/.
-```
-
-⚠️ **Note:** Your email will be public!
-
-</div>
-
----
-
-## 📦 Publishing Your Package
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #333;">
-
-### The Publish Command
-
-```bash
-milan@vives-lib〽 npm publish
-
-npm notice 
-npm notice 📦  vives-lib@1.0.0
-npm notice === Tarball Contents === 
-npm notice 95B  index.js      
-npm notice 224B package.json  
-npm notice === Tarball Details === 
-npm notice name:          vives-lib
-npm notice version:       1.0.0
-npm notice package size:  400 B
-npm notice unpacked size: 319 B
-npm notice shasum:        abc123...
-npm notice integrity:     sha512-...
-npm notice total files:   2
-npm notice 
-+ vives-lib@1.0.0
-```
-
-🎉 **Published!**
-
-</div>
-
----
-
-## ⚠️ Package Name Must Be Unique
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; border-left: 5px solid #ff9800; color: #333;">
-
-### Name Conflicts
-
-If the name is already taken, you'll get an error:
-
-```
-npm ERR! 403 Forbidden - PUT https://registry.npmjs.org/vives-lib
-npm ERR! You do not have permission to publish "vives-lib".
-npm ERR! Are you logged in as the correct user?
-```
-
-### Solutions
-
-1. **Choose a different name** in package.json
-2. **Use a scoped package**: `@username/package-name`
-
-```json
-{
-  "name": "@vives/my-lib",
-  "version": "1.0.0"
-}
-```
-
-</div>
-
----
-
-## 🔍 View Your Published Package
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #333;">
-
-### On npmjs.com
-
-Visit: `https://www.npmjs.com/package/vives-lib`
-
-You'll see:
-- 📊 Package information
-- 📖 README content
-- 📥 Installation instructions
-- 📈 Download stats
-- 🔗 Links (repository, homepage)
-
-</div>
-
----
-
-## 🧪 Lab: Use Your Published Package
-
-<div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 25px; border-radius: 15px; color: white;">
-
-### Test Your Package
-
-**Create a new project:**
-
-```bash
-mkdir adder
-cd adder
+mkdir round-yourname && cd round-yourname
 npm init -y
-npm i vives-lib
+npm i lodash
 ```
 
-**Use it (index.js):**
+`index.js`:
 
 ```javascript
-const vives = require('vives-lib');
+const _ = require('lodash');
 
-const result = vives.add(1, 2);
-console.log(result);  // 3
-
-const product = vives.multiply(3, 4);
-console.log(product);  // 12
-```
-
-**Run it:**
-
-```bash
-node index.js
-```
-
-</div>
-
----
-
-## 📥 Installing Your Package
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #333;">
-
-### Anyone Can Install It Now!
-
-```bash
-milan@viveslib-vb〽 npm i vives-lib
-
-added 1 package, and audited 2 packages in 3s
-
-found 0 vulnerabilities
-```
-
-**Use it:**
-
-```javascript
-const vives = require('vives-lib');
-const result = vives.add(1, 2);
-console.log(result);
-```
-
-**Output:**
-
-```bash
-milan@viveslib-vb〽 node index.js
-3
-milan@viveslib-vb〽
-```
-
-</div>
-
----
-
-## 🔄 Publishing Updates
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #333;">
-
-### Update Your Code
-
-**Add a new function to index.js:**
-
-```javascript
-module.exports.add = function(a, b) {
-    return a + b;
-};
-
-module.exports.multiply = function(a, b) {
-    return a * b;
-};
-
-// New function!
-module.exports.subtract = function(a, b) {
-    return a - b;
-};
-```
-
-### Can't Publish Yet!
-
-```bash
-milan@vives-lib〽 npm publish
-npm ERR! 403 Forbidden - PUT https://registry.npmjs.org/vives-lib
-npm ERR! You cannot publish over the previously published version 1.0.0.
-```
-
-</div>
-
----
-
-## 📈 Updating Version Numbers
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #333;">
-
-### Option 1: Manual Update
-
-Edit package.json:
-
-```json
-{
-  "version": "1.1.0"  // Changed from 1.0.0
+function round2(number) {
+  return _.round(number, 2);
 }
+
+module.exports = { round2 };
 ```
 
-### Option 2: npm version Command (Better!)
+In `package.json`, check:
 
-```bash
-# Patch update (1.0.0 → 1.0.1)
-npm version patch
-
-# Minor update (1.0.0 → 1.1.0)
-npm version minor
-
-# Major update (1.0.0 → 2.0.0)
-npm version major
-```
-
-**Example:**
-
-```bash
-milan@vives-lib〽 npm version minor
-v1.1.0
-```
-
-This also creates a git tag automatically!
-
-</div>
+- `name`: unique on npmjs.com, lowercase, no spaces: for example `round-yourname`
+- `main`: `"index.js"`
+- `version`: `"1.0.0"`
 
 ---
 
-## 📤 Publish the Update
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #333;">
-
-### Now Publish
+## Publish it
 
 ```bash
-milan@vives-lib〽 npm publish
-
-npm notice 
-npm notice 📦  vives-lib@1.1.0
-npm notice === Tarball Contents === 
-npm notice 145B index.js      
-npm notice 224B package.json  
-npm notice === Tarball Details === 
-...
-+ vives-lib@1.1.0
+npm login          # opens the browser to log in on npmjs.com
+npm publish
 ```
 
-✅ **Version 1.1.0 published!**
-
-### Users Can Now Update
-
-```bash
-npm update vives-lib
-# or
-npm i vives-lib@latest
+```
++ round-yourname@1.0.0
 ```
 
-</div>
+It's now on `https://www.npmjs.com/package/round-yourname`, and anyone can install it.
+
+| Error | Cause | Solution |
+|---|---|---|
+| `403 Forbidden ... You do not have permission` | The name is taken | Choose another name, or a scoped name: `@yourname/round` |
+| `You cannot publish over the previously published versions` | That version already exists | Raise the version (next slide) |
 
 ---
 
-## 📋 Best Practices
+## Use it
 
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #333;">
-
-### Publishing Guidelines
-
-✅ **DO:** Choose a unique, descriptive name  
-✅ **DO:** Include a README.md file  
-✅ **DO:** Follow semantic versioning  
-✅ **DO:** Test your package before publishing  
-✅ **DO:** Include a license  
-✅ **DO:** Document your API
-
-❌ **DON'T:** Publish untested code  
-❌ **DON'T:** Include secrets or credentials  
-❌ **DON'T:** Publish node_modules  
-❌ **DON'T:** Use misleading names  
-❌ **DON'T:** Forget to update version numbers
-
-</div>
-
----
-
-## 📝 Adding a README
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #333;">
-
-### Create README.md
-
-npm automatically displays your README on the package page:
-
-```markdown
-# vives-lib
-
-Simple math utility library for Node.js
-
-## Installation
-
-\`\`\`bash
-npm install vives-lib
-\`\`\`
-
-## Usage
-
-\`\`\`javascript
-const vives = require('vives-lib');
-
-console.log(vives.add(1, 2));      // 3
-console.log(vives.multiply(3, 4)); // 12
-console.log(vives.subtract(5, 2)); // 3
-\`\`\`
-
-## API
-
-### add(a, b)
-Returns the sum of a and b.
-
-### multiply(a, b)
-Returns the product of a and b.
-
-### subtract(a, b)
-Returns the difference of a and b.
-```
-
-</div>
-
----
-
-## 🗑️ Unpublishing Packages
-
-<div style="background-color: #ffebee; padding: 20px; border-radius: 10px; border-left: 5px solid #f44336; color: #333;">
-
-### Remove a Package
-
-**Within 72 hours:**
+In another folder:
 
 ```bash
-npm unpublish vives-lib
+mkdir round-test && cd round-test
+npm init -y
+npm i round-yourname
 ```
 
-**After 72 hours:**
-- Can only unpublish if no one depends on it
-- Better to deprecate instead
-
-**Deprecate a package:**
-
-```bash
-npm deprecate vives-lib "No longer maintained"
+```javascript
+const { round2 } = require('round-yourname');
+console.log(round2(3.14159));   // 3.14
 ```
 
-⚠️ **Warning:** Unpublishing breaks the ecosystem!
-
-</div>
+Exactly like `express` or `lodash`: there's nothing special about a package from a big company.
 
 ---
 
-## 🎯 Chapter 3 Complete!
+## A new version
 
-<div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
+Add a function, `round0`, then:
 
-### What You've Learned
+```bash
+npm version minor    # 1.0.0 → 1.1.0, and creates a Git tag
+npm publish
+```
 
-✅ What npm is and how to use it  
-✅ Creating and managing package.json  
-✅ Installing and using packages  
-✅ Understanding semantic versioning  
-✅ Managing dependencies  
-✅ Publishing your own packages
+| Change | Command |
+|---|---|
+| Bug fix | `npm version patch` |
+| New function | `npm version minor` |
+| Removed or renamed a function | `npm version major` |
 
-**Next:** Build web applications with Express.js!
-
-</div>
+In the test project: `npm update` installs 1.1.0, because `^1.0.0` allows minor updates.
 
 ---
 
@@ -484,13 +120,13 @@ node --test --test-name-pattern="^R1:" "test/**/*.test.js"    # one requirement
 **Feedback:** after a few minutes the **Releases** page of your repository shows your score and a PASS/FAIL line per requirement with the reason for each failure. Your teacher can add comments in the **Feedback** pull request.
 <!-- /lab -->
 
+---
+
+## Check yourself
+
+1. You renamed `round2` to `roundTwo` in your package. Which `npm version` command fits, and why?
+2. What would happen to every project using your package if you published that change as a patch?
 
 ---
 
-<div style="text-align: center; padding: 20px; color: #333;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 3 Home](./README.md)
-
-[← Previous: Managing Dependencies](./05-managing-dependencies.md) | [Next Chapter: Express API →](../04-Express-API/README.md)
-
-</div>
+[← Managing dependencies](./05-managing-dependencies.md) · [Chapter 3](./README.md) · [Next chapter: Express →](../04-Express-API/README.md)
