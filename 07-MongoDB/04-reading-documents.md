@@ -1,453 +1,146 @@
-# 📖 Reading Documents
-
-## 🎯 CRUD: Read & Query
-
-<div style="background: linear-gradient(135deg, #00c853 0%, #64dd17 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Querying MongoDB
-
-Find and filter your data
-
-</div>
+# Reading Documents
 
 ---
 
-## 📖 Basic find() Method
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Get All Documents
+## `find`, `findOne`, `findById`
 
 ```javascript
-async function getCourses() {
-    const courses = await Course.find();
-    console.log(courses);
-}
-
-getCourses();
+const all = await Course.find();                                // array, possibly empty
+const ann = await Course.find({ author: 'Ann', isPublished: true });
+const one = await Course.findOne({ name: 'Node.js Course' });   // one document or null
+const byId = await Course.findById('6650a1c2e4b0f1a2b3c4d5e6'); // one document or null
 ```
 
-**Output:**
-```javascript
-[
-    {
-        tags: [ 'node', 'backend' ],
-        _id: 605b9a2dc00228d310ffc256,
-        name: 'Node.js Course',
-        author: 'M. Dima',
-        isPublished: true,
-        date: 2021-03-24T19:59:41.061Z
-    },
-    {
-        tags: [ 'angular', 'frontend' ],
-        _id: 605b9bed4dfe11d32a7548f1,
-        name: 'Angular Course',
-        author: 'M. Dima',
-        isPublished: true,
-        date: 2021-03-24T20:07:09.606Z
-    }
-]
-```
+| Method | Returns | When nothing matches |
+|---|---|---|
+| `find(filter)` | An array | `[]` |
+| `findOne(filter)` | A document | `null` |
+| `findById(id)` | A document | `null`: answer **404** |
 
-</div>
+A filter is an object: every field must match (AND).
 
 ---
 
-## 🔍 Filtering Documents
+## Building a query
 
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Filter by Field
-
-```javascript
-async function getCourses() {
-    const courses = await Course
-        .find({ author: 'M. Dima' });
-    console.log(courses);
-}
-```
-
-### Multiple Conditions (AND)
+`find` returns a **query** that you can refine before it runs:
 
 ```javascript
 const courses = await Course
-    .find({ author: 'M. Dima', isPublished: true });
+  .find({ author: 'Ann', isPublished: true })
+  .sort({ name: 1 })           // 1 = ascending, -1 = descending; or .sort('name') / .sort('-price')
+  .limit(10)
+  .select({ name: 1, tags: 1 }); // only these fields (+ _id); or .select('name tags')
 ```
 
-Only returns courses where:
-- `author` is "M. Dima" **AND**
-- `isPublished` is `true`
+The query runs when you `await` it. Order of the methods doesn't matter: Mongoose builds one request for the database.
 
-</div>
+To count instead of fetching:
+
+```javascript
+const count = await Course.countDocuments({ isPublished: true });
+```
 
 ---
 
-## 🎯 Query Methods
+## Comparison operators
 
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Chainable Query Methods
+| Operator | Means | Example |
+|---|---|---|
+| `$eq`, `$ne` | equal, not equal | `{ author: { $ne: 'Ann' } }` |
+| `$gt`, `$gte` | greater than (or equal) | `{ price: { $gte: 10 } }` |
+| `$lt`, `$lte` | less than (or equal) | `{ price: { $lt: 20 } }` |
+| `$in`, `$nin` | in a list, not in a list | `{ tags: { $in: ['frontend', 'backend'] } }` |
 
 ```javascript
+// courses between 10 and 20 euro
+await Course.find({ price: { $gte: 10, $lte: 20 } });
+```
+
+`$in` on an array field (`tags`) matches when **one** of the elements is in the list. Lab 07 R3 needs exactly this.
+
+---
+
+## Logical operators
+
+```javascript
+// author Ann OR published
+await Course.find().or([{ author: 'Ann' }, { isPublished: true }]);
+
+// the same, written as a filter
+await Course.find({ $or: [{ author: 'Ann' }, { isPublished: true }] });
+```
+
+| Operator | Matches when |
+|---|---|
+| `$or` / `.or([...])` | **One** of the conditions is true |
+| `$and` / `.and([...])` | **All** conditions are true (usually just put them in one filter) |
+
+---
+
+## Regular expressions
+
+```javascript
+await Course.find({ author: /^Mo/ });       // starts with "Mo"
+await Course.find({ author: /sh$/i });      // ends with "sh", case insensitive
+await Course.find({ name: /.*by.*/i });     // contains "by" anywhere
+```
+
+| Part | Means |
+|---|---|
+| `^` | start of the text |
+| `$` | end of the text |
+| `.*` | any characters (or none) |
+| `i` after the `/` | ignore upper/lower case |
+
+Useful for a search box. On a big collection, a regex that doesn't start with `^` can't use an index and gets slow.
+
+---
+
+## Paging
+
+The paging from chapter 4, now done by the database:
+
+```javascript
+const pageNumber = 2;
+const pageSize = 10;
+
 const courses = await Course
-    .find({ author: 'M. Dima', isPublished: true })
-    .limit(10)
-    .sort({ name: 1 })
-    .select({ name: 1, tags: 1 });
+  .find({ isPublished: true })
+  .sort('name')
+  .skip((pageNumber - 1) * pageSize)
+  .limit(pageSize);
 ```
 
-### Method Breakdown
-
-| Method | Purpose | Example |
-|--------|---------|---------|
-| `.find()` | Filter documents | `.find({ author: 'M. Dima' })` |
-| `.limit()` | Limit results | `.limit(10)` |
-| `.sort()` | Sort results | `.sort({ name: 1 })` |
-| `.select()` | Select fields | `.select({ name: 1, tags: 1 })` |
-
-### Sorting
-
-- `1` = Ascending (A-Z, 0-9)
-- `-1` = Descending (Z-A, 9-0)
-
-```javascript
-.sort({ name: 1 })   // A-Z
-.sort({ name: -1 })  // Z-A
-.sort({ date: -1 })  // Newest first
-```
-
-</div>
+The client sends `?page=2&pageSize=10`; you validate it with Joi (chapter 4) and pass it on. Always `sort` when you page: without a fixed order, page 2 may contain items you already saw on page 1.
 
 ---
 
-## 🎨 Selecting Fields
+## In-class exercise
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+10 minutes. Import the lab data first:
 
-### Include Specific Fields
-
-```javascript
-.select({ name: 1, tags: 1 })
+```bash
+mongoimport --db mongo-exercises --collection courses --drop --file data/exercise-data.json --jsonArray
 ```
 
-**Output:**
-```javascript
-[
-    {
-        tags: [ 'angular', 'frontend' ],
-        _id: 605b9bed4dfe11d32a7548f1,
-        name: 'Angular Course'
-    },
-    {
-        tags: [ 'node', 'backend' ],
-        _id: 605b9a2dc00228d310ffc256,
-        name: 'Node.js Course'
-    }
-]
-```
+Write a query for:
 
-### Exclude Fields
+1. All published **backend** courses, sorted by name, with only name and author.
+2. The number of courses by **Mosh**.
+3. The three most expensive published courses.
+4. Page 2 of all courses, with 2 courses per page, sorted by price.
 
-```javascript
-.select({ __v: 0, date: 0 })  // Exclude __v and date
-```
-
-⚠️ **Note:** `_id` is always included unless explicitly excluded!
-
-</div>
+Lab 07 continues with three more of these.
 
 ---
 
-## 🔢 Comparison Operators
+## Check yourself
 
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Available Operators
-
-| Operator | Meaning | Example |
-|----------|---------|---------|
-| `$eq` | Equal | `{ price: 10 }` |
-| `$ne` | Not equal | `{ price: { $ne: 10 } }` |
-| `$gt` | Greater than | `{ price: { $gt: 10 } }` |
-| `$gte` | Greater or equal | `{ price: { $gte: 10 } }` |
-| `$lt` | Less than | `{ price: { $lt: 20 } }` |
-| `$lte` | Less or equal | `{ price: { $lte: 20 } }` |
-| `$in` | In array | `{ price: { $in: [10, 15, 20] } }` |
-| `$nin` | Not in array | `{ price: { $nin: [10, 15, 20] } }` |
-
-### Examples
-
-```javascript
-// Courses with price of 10€
-.find({ price: 10 })
-
-// Price at least 10€
-.find({ price: { $gte: 10 } })
-
-// Price between 10€ and 20€
-.find({ price: { $gte: 10, $lte: 20 } })
-
-// Price is 10€, 15€ or 20€
-.find({ price: { $in: [10, 15, 20] } })
-```
-
-</div>
+1. `Course.findById(id)` returns `null`. Which status code does your API send?
+2. What's the difference between `{ tags: 'backend' }` and `{ tags: { $in: ['backend', 'frontend'] } }`?
+3. Why should you `sort` before you `skip` and `limit`?
 
 ---
 
-## 🔗 Logical Operators
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### OR Operator
-
-Get courses by M. Dima **OR** published courses:
-
-```javascript
-const courses = await Course
-    .find()
-    .or([{ author: 'M. Dima' }, { isPublished: true }]);
-```
-
-### AND Operator
-
-Get courses by M. Dima **AND** published:
-
-```javascript
-const courses = await Course
-    .find()
-    .and([{ author: 'M. Dima' }, { isPublished: true }]);
-```
-
-⚠️ **Note:** `.find({ a: 1, b: 2 })` is already AND by default!
-
-```javascript
-// These are equivalent:
-.find({ author: 'M. Dima', isPublished: true })
-.find().and([{ author: 'M. Dima' }, { isPublished: true }])
-```
-
-</div>
-
----
-
-## 🔤 Regular Expressions
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Text Pattern Matching
-
-**Starts with "M.":**
-```javascript
-.find({ author: /^M./ })
-```
-
-**Ends with "Dima":**
-```javascript
-.find({ author: /Dima$/ })
-```
-
-**Case insensitive:**
-```javascript
-.find({ author: /Dima$/i })
-```
-
-**Contains "Dima" (anywhere):**
-```javascript
-.find({ author: /.*Dima.*/ })
-.find({ author: /.*Dima.*/i })  // Case insensitive
-```
-
-### Resources
-
-- [regexone.com](https://regexone.com/) - Learn regex
-- [rexegg.com](https://www.rexegg.com/regex-quickstart.html) - Regex reference
-
-</div>
-
----
-
-## 🔢 Counting Documents
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Using .count()
-
-```javascript
-async function getCourses() {
-    const count = await Course
-        .find({ author: 'M. Dima', isPublished: true })
-        .limit(10)
-        .sort({ name: 1 })
-        .count();
-    console.log(count);
-}
-```
-
-**Output:**
-```
-2
-```
-
-### Instead of Documents
-
-- `.find()` returns documents
-- `.count()` returns number of documents
-
-Useful for pagination and statistics!
-
-</div>
-
----
-
-## 📄 Pagination
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Using skip() and limit()
-
-```javascript
-async function getCourses() {
-    const pageNumber = 2;
-    const pageSize = 10;
-    
-    // In real world: /api/courses?pageNumber=2&pageSize=10
-    
-    const courses = await Course
-        .find({ author: 'M. Dima', isPublished: true })
-        .skip((pageNumber - 1) * pageSize)
-        .limit(pageSize)
-        .sort({ name: 1 })
-        .select({ name: 1, tags: 1 });
-    
-    console.log(courses);
-}
-```
-
-### How It Works
-
-- **Page 1:** `skip(0)` - First 10 results
-- **Page 2:** `skip(10)` - Next 10 results
-- **Page 3:** `skip(20)` - Next 10 results
-
-Formula: `skip((pageNumber - 1) * pageSize)`
-
-</div>
-
----
-
-## 🎯 findById() Method
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Find Single Document by ID
-
-```javascript
-const course = await Course.findById('605b9a2dc00228d310ffc256');
-console.log(course);
-```
-
-### Equivalent to:
-
-```javascript
-const course = await Course.find({ _id: '605b9a2dc00228d310ffc256' });
-```
-
-But `.findById()` is:
-- Shorter
-- More readable
-- Returns single document (not array)
-
-</div>
-
----
-
-## ✨ Best Practice: run() Function
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Organized Code Structure
-
-```javascript
-const Course = mongoose.model('Course', courseSchema);
-
-async function getCourses() {
-    return await Course
-        .find({ isPublished: true, tags: 'backend' })
-        .sort({ name: 1 })
-        .select({ name: 1, author: 1 });
-}
-
-async function run() {
-    const courses = await getCourses();
-    console.log(courses);
-}
-
-run();
-```
-
-### Benefits
-
-✅ Separate query logic from execution  
-✅ Reusable query functions  
-✅ Easier to test  
-✅ Clean code structure
-
-</div>
-
----
-
-## 💡 Best Practices
-
-<div style="background-color: #fff3e0; padding: 20px; border-radius: 10px; border-left: 5px solid #ff9800; color: #1a1a1a;">
-
-### Querying Guidelines
-
-✅ **DO:**
-- Use `.select()` to limit returned fields
-- Use `.limit()` for large datasets
-- Add pagination with `.skip()` and `.limit()`
-- Use indexes for frequently queried fields
-- Handle cases where no documents found
-
-❌ **DON'T:**
-- Query all fields when you only need some
-- Return all documents without limit
-- Forget to sort results
-- Use complex regex on large collections
-- Block the event loop with huge queries
-
-</div>
-
----
-
-## 🎯 Key Takeaways
-
-<div style="background-color: #e8f5e9; padding: 20px; border-radius: 10px; color: #1a1a1a;">
-
-### Reading Documents Summary
-
-- `.find()` - Get all or filtered documents
-- `.findById()` - Get single document by _id
-- `.limit()` - Limit number of results
-- `.sort()` - Order results (1 = asc, -1 = desc)
-- `.select()` - Choose which fields to return
-- `.count()` - Count matching documents
-- `.skip()` + `.limit()` - Pagination
-- Comparison operators: `$gt`, `$gte`, `$lt`, `$lte`, `$in`
-- Logical operators: `.or()`, `.and()`
-- Regex for text patterns
-
-**Next:** Learn how to update documents!
-
-</div>
-
----
-
-<div style="text-align: center; padding: 20px; color: #666;">
-
-[🏠 Course Home](../README.md) | [📘 Chapter 7 Home](./README.md)
-
-[← Previous: Creating Documents](./03-creating-documents.md) | [Next: Updating Documents →](./05-updating-documents.md)
-
-</div>
+[← Creating documents](./03-creating-documents.md) · [Chapter 7](./README.md) · [Next: Updating documents →](./05-updating-documents.md)

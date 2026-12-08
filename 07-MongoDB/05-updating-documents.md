@@ -1,422 +1,115 @@
-# ✏️ Updating Documents
-
-## 🎯 CRUD: Update
-
-<div style="background: linear-gradient(135deg, #00c853 0%, #64dd17 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Modifying Existing Data
-
-Two approaches: Query First vs Update First
-
-</div>
+# Updating Documents
 
 ---
 
-## 🔍 Approach 1: Query First
+## Two ways to update
 
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### The Process
-
-1. **Find** the document
-2. **Modify** its properties
-3. **Save** back to database
-
-### When to Use
-
-✅ Good when you need to:
-- Validate before updating
-- Apply business logic
-- Check current state
-- Trigger middleware (pre/post hooks)
-
-</div>
+| | Query first | Update first |
+|---|---|---|
+| How | Fetch the document, change it in JavaScript, `save()` | Send the change to the database in one command |
+| Round trips | 2 | 1 |
+| Your own checks before the change | Easy: you have the document | Not possible |
+| Mongoose validation | Always | Only with `runValidators: true` |
+| Use when | You need to check something first ("not if it's published") | A simple, unconditional change |
 
 ---
 
-## 📝 Query First: Basic Example
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Find, Modify, Save
+## Query first
 
 ```javascript
 async function updateCourse(id) {
-    const course = await Course.findById(id);
-    
-    if (!course) return;  // Course not found
-    
-    // Modify properties
-    course.isPublished = true;
-    course.author = 'Another author';
-    
-    const result = await course.save();
-    console.log(result);
-}
+  const course = await Course.findById(id);
+  if (!course) return;
 
-updateCourse('605b9bed4dfe11d32a7548f1');
-```
+  if (course.isPublished) return;     // a business rule: published courses can't change author
 
-### Direct Property Assignment
+  course.author = 'Another Author';   // or: course.set({ author: 'Another Author' })
+  course.isPublished = true;
 
-```javascript
-course.isPublished = true;
-course.author = 'Another author';
-```
-
-</div>
-
----
-
-## 🎨 Query First: Using .set()
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Alternative Syntax
-
-```javascript
-async function updateCourse(id) {
-    const course = await Course.findById(id);
-    
-    if (!course) return;
-    
-    // Use .set() method
-    course.set({
-        isPublished: true,
-        author: 'Another author'
-    });
-    
-    const result = await course.save();
-    console.log(result);
-}
-
-updateCourse('605b9bed4dfe11d32a7548f1');
-```
-
-### Benefits of .set()
-
-- Update multiple properties at once
-- Cleaner code
-- More readable
-
-</div>
-
----
-
-## ⚡ Approach 2: Update First
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### The Process
-
-1. **Update** directly in database
-2. **No retrieval** needed
-3. **Faster** for simple updates
-
-### When to Use
-
-✅ Good when:
-- Simple updates
-- No validation needed
-- Performance is critical
-- Don't need current document
-
-### MongoDB Update Operators
-
-See [MongoDB Update Operators](https://docs.mongodb.com/manual/reference/operator/update/)
-
-</div>
-
----
-
-## 🔄 Update First: Basic Example
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Using .update()
-
-```javascript
-async function updateCourse2(id) {
-    const result = await Course.update(
-        { _id: id },  // Filter
-        {
-            $set: {   // Update operator
-                author: 'M. Dima',
-                isPublished: false
-            }
-        }
-    );
-    console.log(result);
-}
-
-updateCourse2('605b9bed4dfe11d32a7548f1');
-```
-
-**Terminal Output:**
-```javascript
-{ n: 1, nModified: 1, ok: 1 }
-```
-
-### Result Object
-
-- `n` - Number of documents matched
-- `nModified` - Number of documents modified
-- `ok` - Operation status (1 = success)
-
-</div>
-
----
-
-## 🎯 MongoDB Update Operators
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Common Operators
-
-| Operator | Purpose | Example |
-|----------|---------|---------|
-| `$set` | Set field value | `{ $set: { name: 'New' } }` |
-| `$unset` | Remove field | `{ $unset: { field: 1 } }` |
-| `$inc` | Increment value | `{ $inc: { age: 1 } }` |
-| `$push` | Add to array | `{ $push: { tags: 'new' } }` |
-| `$pull` | Remove from array | `{ $pull: { tags: 'old' } }` |
-| `$rename` | Rename field | `{ $rename: { old: 'new' } }` |
-
-### Examples
-
-```javascript
-// Set values
-{ $set: { author: 'John', isPublished: true } }
-
-// Increment price by 5
-{ $inc: { price: 5 } }
-
-// Add tag to array
-{ $push: { tags: 'javascript' } }
-
-// Remove tag from array
-{ $pull: { tags: 'angular' } }
-```
-
-</div>
-
----
-
-## 🔙 Returning the Updated Document
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Using findByIdAndUpdate()
-
-```javascript
-async function updateCourse2(id) {
-    const course = await Course.findByIdAndUpdate(id, {
-        $set: {
-            author: 'Jack',
-            isPublished: true
-        }
-    });
-    console.log(course);
-}
-
-updateCourse2('605b9bed4dfe11d32a7548f1');
-```
-
-⚠️ **Returns the ORIGINAL document** (before update)!
-
-### Get Updated Document
-
-```javascript
-const course = await Course.findByIdAndUpdate(id, {
-    $set: {
-        author: 'Jack',
-        isPublished: true
-    }
-}, { new: true });  // ← Add this option!
-
-console.log(course);  // Returns updated document
-```
-
-</div>
-
----
-
-## 🆚 Query First vs Update First
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Comparison
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #c8e6c9;">
-<th style="padding: 15px;">Aspect</th>
-<th style="padding: 15px;">Query First</th>
-<th style="padding: 15px;">Update First</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Steps</strong></td>
-<td style="padding: 15px;">Find → Modify → Save</td>
-<td style="padding: 15px;">Update directly</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>Speed</strong></td>
-<td style="padding: 15px;">Slower (2 operations)</td>
-<td style="padding: 15px;">Faster (1 operation)</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Validation</strong></td>
-<td style="padding: 15px;">Full Mongoose validation</td>
-<td style="padding: 15px;">Limited validation</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>Middleware</strong></td>
-<td style="padding: 15px;">Triggers hooks</td>
-<td style="padding: 15px;">May not trigger</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Return Value</strong></td>
-<td style="padding: 15px;">Full document</td>
-<td style="padding: 15px;">Update result</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>Use Case</strong></td>
-<td style="padding: 15px;">Complex logic</td>
-<td style="padding: 15px;">Simple updates</td>
-</tr>
-</table>
-
-</div>
-
----
-
-## 📚 Update Methods Summary
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Available Methods
-
-```javascript
-// Update many documents
-Course.updateMany({ filter }, { update })
-
-// Update one document
-Course.updateOne({ filter }, { update })
-
-// Find and update, return document
-Course.findByIdAndUpdate(id, { update })
-Course.findOneAndUpdate({ filter }, { update })
-
-// Query first approach
-const doc = await Course.findById(id);
-doc.property = value;
-await doc.save();
-```
-
-### Choose Based On
-
-- **Simple update** → `updateOne()` or `updateMany()`
-- **Need document** → `findByIdAndUpdate()` with `{ new: true }`
-- **Complex logic** → Query First approach
-- **Performance** → Update First approach
-
-</div>
-
----
-
-## ⚠️ Update with Validation
-
-<div style="background-color: #ffebee; padding: 25px; border-radius: 10px; border-left: 5px solid #f44336; color: #1a1a1a;">
-
-### Query First: Full Validation
-
-```javascript
-async function updateCourse(id) {
-    try {
-        const course = await Course.findById(id);
-        if (!course) {
-            console.log('Course not found');
-            return;
-        }
-        
-        course.isPublished = true;
-        course.author = 'New Author';
-        
-        const result = await course.save();
-        console.log('Updated:', result);
-    } catch (err) {
-        console.error('Validation error:', err.message);
-    }
+  const result = await course.save();
+  console.log(result);
 }
 ```
 
-### Benefits
-
-- Mongoose runs all validators
-- Business logic in middleware executes
-- Can check current state before updating
-
-</div>
+The document is a normal object: change its fields and `save()` it. Lab 09 updates embedded reviews exactly like this.
 
 ---
 
-## 💡 Best Practices
+## Update first
 
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #1a1a1a;">
+```javascript
+const result = await Course.updateOne(
+  { _id: id },
+  { $set: { author: 'Mosh', isPublished: false } }
+);
+console.log(result);   // { acknowledged: true, matchedCount: 1, modifiedCount: 1, ... }
+```
 
-### Update Guidelines
+You get a **report**, not the document. To get the document:
 
-✅ **DO:**
-- Use Query First for complex updates
-- Use Update First for simple batch updates
-- Check if document exists before updating
-- Handle errors with try/catch
-- Use `{ new: true }` to get updated document
-- Use appropriate update operators ($set, $inc, etc.)
+```javascript
+const course = await Course.findByIdAndUpdate(
+  id,
+  { $set: { author: 'Jack' } },
+  { returnDocument: 'after', runValidators: true }
+);
+```
 
-❌ **DON'T:**
-- Update without checking existence
-- Forget to use $set operator
-- Mix update approaches inconsistently
-- Update without validation when needed
-- Ignore update result
+| Option | Without it |
+|---|---|
+| `returnDocument: 'after'` | You get the document **as it was before** the update |
+| `runValidators: true` | The schema's validators (chapter 8) are **not** checked |
 
-</div>
+> Older code (and the lab 08 README) writes `{ new: true }`. It still works, but Mongoose 9 prints a deprecation warning: prefer `returnDocument: 'after'`.
 
----
-
-## 🎯 Key Takeaways
-
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px; color: #1a1a1a;">
-
-### Updating Documents Summary
-
-**Query First:**
-- Find → Modify → Save
-- Full validation
-- Triggers middleware
-- Good for complex updates
-
-**Update First:**
-- Direct database update
-- Faster
-- Limited validation
-- Good for simple updates
-
-**Methods:**
-- `.update()`, `.updateOne()`, `.updateMany()`
-- `.findByIdAndUpdate()`, `.findOneAndUpdate()`
-- Update operators: `$set`, `$inc`, `$push`, `$pull`
-
-**Next:** Learn how to delete documents!
-
-</div>
+`findByIdAndUpdate` returns `null` when the id doesn't exist: answer 404.
 
 ---
 
-<div style="text-align: center; padding: 20px; color: #666;">
+## Update operators
 
-[🏠 Course Home](../README.md) | [📘 Chapter 7 Home](./README.md)
+| Operator | Does | Example |
+|---|---|---|
+| `$set` | Set fields | `{ $set: { price: 20 } }` |
+| `$unset` | Remove a field | `{ $unset: { price: '' } }` |
+| `$inc` | Add to a number | `{ $inc: { numberInStock: -1 } }` |
+| `$push` | Add to an array | `{ $push: { tags: 'mongodb' } }` |
+| `$pull` | Remove from an array | `{ $pull: { tags: 'old' } }` |
 
-[← Previous: Reading Documents](./04-reading-documents.md) | [Next: Deleting Documents →](./06-deleting-documents.md)
+`{ price: 20 }` without an operator is treated as `{ $set: { price: 20 } }` by Mongoose.
 
-</div>
+`$inc` is **atomic**: two requests that each sell one item at the same time both count. With query-first, both read 5, both save 4, and one sale is lost.
+
+---
+
+## In an Express route
+
+```javascript
+router.put('/:id', async (req, res) => {
+  const { error } = validate(req.body);
+  if (error) return res.status(400).send(error.details[0].message);
+
+  const genre = await Genre.findByIdAndUpdate(
+    req.params.id,
+    { name: req.body.name },
+    { returnDocument: 'after' }
+  );
+  if (!genre) return res.status(404).send('The genre with the given ID was not found.');
+
+  res.send(genre);
+});
+```
+
+Compare with chapter 4: validate, change, 404 if missing, send it back. The steps are the same, the array became a database.
+
+---
+
+## Check yourself
+
+1. You use `findByIdAndUpdate` without `returnDocument: 'after'` and send the result to the client. What does the client see?
+2. Two clients borrow the last copy of a book at the same moment. Which update style prevents both from succeeding?
+3. Why does the `PUT` above validate **before** the database call?
+
+---
+
+[← Reading documents](./04-reading-documents.md) · [Chapter 7](./README.md) · [Next: Deleting documents →](./06-deleting-documents.md)

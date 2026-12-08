@@ -1,392 +1,131 @@
-# 🔌 MongoDB & Mongoose Setup
-
-## 🎯 Getting Started with MongoDB
-
-<div style="background: linear-gradient(135deg, #00c853 0%, #64dd17 100%); padding: 30px; border-radius: 15px; color: white; text-align: center;">
-
-### Installation & Connection
-
-Set up your NoSQL database
-
-</div>
+# MongoDB Setup
 
 ---
 
-## 📖 What is MongoDB?
+## A document database
 
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### NoSQL Document Database
-
-**MongoDB** is a cross-platform, document-oriented database that stores data in flexible, JSON-like documents.
-
-### Why MongoDB?
-
-✅ **Flexible Schema** - No rigid structure required  
-✅ **Scalable** - Handles large amounts of data  
-✅ **Fast** - Optimized for read/write operations  
-✅ **Rich Queries** - Powerful query language  
-✅ **Easy to Use** - Works naturally with JavaScript objects
-
-### NoSQL vs SQL
-
-**Traditional SQL:**
-- Fixed schema
-- Tables with rows and columns
-- Relations between tables
-- Structured data
-
-**MongoDB (NoSQL):**
-- Flexible schema
-- Collections with documents
-- Embedded documents
-- Semi-structured data
-
-</div>
-
----
-
-## 🐚 What is Mongoose?
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Object Document Mapper (ODM)
-
-**Mongoose** is an ODM library for MongoDB and Node.js. It provides:
-
-✅ **Schema validation** - Define document structure  
-✅ **Type casting** - Automatic data type conversion  
-✅ **Query building** - Chainable query methods  
-✅ **Middleware** - Pre/post hooks  
-✅ **Business logic** - Model methods
-
-### Why Use Mongoose?
-
-MongoDB is schemaless, but in practice you often want:
-- Consistent document structure
-- Data validation
-- Type checking
-- Relationships between collections
-
-Mongoose provides all of this!
-
-</div>
-
----
-
-## 📦 Installation
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Install Mongoose
-
-```bash
-npm install mongoose
-```
-
-### Project Setup
-
-```bash
-mkdir mongodb-demo
-cd mongodb-demo
-npm init -y
-npm install mongoose
-```
-
-### Install MongoDB
-
-**Option 1: Local Installation**
-- Download from [mongodb.com](https://www.mongodb.com/try/download/community)
-- Install MongoDB Community Edition
-- Start MongoDB service
-
-**Option 2: MongoDB Atlas (Cloud)**
-- Free cloud-hosted MongoDB
-- No local installation needed
-- Create account at [mongodb.com/cloud/atlas](https://www.mongodb.com/cloud/atlas)
-
-**Option 3: Docker**
-```bash
-docker run -d -p 27017:27017 --name mongodb mongo
-```
-
-</div>
-
----
-
-## 🔌 Connecting to MongoDB
-
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Basic Connection
-
-```javascript
-const mongoose = require('mongoose');
-
-mongoose.connect('mongodb://localhost');
-```
-
-### Connection String
-
-```
-mongodb://[host]:[port]/[database]
-```
-
-**Example:**
-```javascript
-mongoose.connect('mongodb://localhost:27017/playground');
-```
-
-- `localhost` - MongoDB server location
-- `27017` - Default MongoDB port
-- `playground` - Database name (created if doesn't exist)
-
-### Production Connection String
-
-⚠️ **In production:** Store connection string in config files or environment variables, **never hardcode**!
-
-```javascript
-mongoose.connect(process.env.MONGODB_URI);
-```
-
-</div>
-
----
-
-## 🎁 Promises with connect()
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### connect() Returns a Promise
-
-```javascript
-const mongoose = require('mongoose');
-
-mongoose.connect('mongodb://localhost/playground')
-    .then(() => console.log('Connected with MongoDB'))
-    .catch(err => console.error('Cannot connect to DB...', err));
-```
-
-### With Async/Await
-
-```javascript
-async function connectDB() {
-    try {
-        await mongoose.connect('mongodb://localhost/playground');
-        console.log('Connected with MongoDB');
-    } catch (err) {
-        console.error('Cannot connect to DB...', err);
-    }
-}
-
-connectDB();
-```
-
-</div>
-
----
-
-## 📝 Complete Connection Example
-
-<div style="background-color: #e3f2fd; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### index.js
-
-```javascript
-const mongoose = require('mongoose');
-
-mongoose.connect('mongodb://localhost/playground')
-    .then(() => console.log('Connected with MongoDB'))
-    .catch(err => console.error('Cannot connect to DB...', err));
-```
-
-### Run the Application
-
-```bash
-nodemon index.js
-```
-
-**Terminal Output:**
-```
-[nodemon] starting `node index.js`
-Connected with MongoDB
-```
-
-✅ Successfully connected to MongoDB!
-
-</div>
-
----
-
-## 🗄️ MongoDB Terminology
-
-<div style="background-color: #f5f5f5; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Key Concepts
-
-<table style="width: 100%; border-collapse: collapse;">
-<tr style="background-color: #c8e6c9;">
-<th style="padding: 15px;">Term</th>
-<th style="padding: 15px;">Description</th>
-<th style="padding: 15px;">SQL Equivalent</th>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Database</strong></td>
-<td style="padding: 15px;">Container for collections</td>
-<td style="padding: 15px;">Database</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>Collection</strong></td>
-<td style="padding: 15px;">Group of documents</td>
-<td style="padding: 15px;">Table</td>
-</tr>
-<tr>
-<td style="padding: 15px;"><strong>Document</strong></td>
-<td style="padding: 15px;">JSON-like object</td>
-<td style="padding: 15px;">Row/Record</td>
-</tr>
-<tr style="background-color: #f5f5f5;">
-<td style="padding: 15px;"><strong>Field</strong></td>
-<td style="padding: 15px;">Key-value pair</td>
-<td style="padding: 15px;">Column</td>
-</tr>
-</table>
-
-### Example Document
+MongoDB stores **documents**: JSON-like objects, grouped in **collections**.
 
 ```json
 {
-    "_id": "605b9a2dc00228d310ffc256",
-    "name": "Node.js Course",
-    "author": "M. Dima",
-    "tags": ["node", "backend"],
-    "isPublished": true,
-    "date": "2021-03-24T19:59:41.061Z"
+  "_id": "6650a1c2e4b0f1a2b3c4d5e6",
+  "name": "Node.js Course",
+  "author": "Mosh",
+  "tags": ["node", "backend"],
+  "isPublished": true,
+  "price": 15
 }
 ```
 
-</div>
+| Relational (SQL) | MongoDB |
+|---|---|
+| Database | Database |
+| Table | Collection |
+| Row | Document |
+| Column | Field |
+| Fixed schema, enforced by the database | Flexible: two documents in a collection may differ |
+| Relations via foreign keys and `JOIN` | Embedded documents, or references (chapter 9) |
+
+A document is close to the objects you already use in JavaScript: no mapping from rows to objects.
 
 ---
 
-## 🛠️ MongoDB Compass
+## Mongoose
 
-<div style="background-color: #fff3e0; padding: 25px; border-radius: 10px; color: #1a1a1a;">
+MongoDB itself accepts any document. That's flexible, but it also means a typo (`nmae` instead of `name`) is stored without complaint.
 
-### Visual MongoDB Client
+**Mongoose** is an *ODM* (Object Document Mapper) that adds structure in your code:
 
-**MongoDB Compass** is the official GUI for MongoDB.
+| Mongoose gives you | Example |
+|---|---|
+| Schemas | A course has a `name` (String) and a `price` (Number) |
+| Validation | `name` is required, `price` between 0 and 200 (chapter 8) |
+| Models | `Course.find()`, `new Course({...}).save()` |
+| References between collections | `populate()` (chapter 9) |
 
-### Features
-
-✅ View databases and collections  
-✅ Query and analyze data  
-✅ Create and modify documents  
-✅ Visual query builder  
-✅ Performance monitoring
-
-### Download
-
-[mongodb.com/products/compass](https://www.mongodb.com/products/compass)
-
-### Connect
-
-```
-mongodb://localhost:27017
+```bash
+npm i mongoose
 ```
 
-You can visually inspect your `playground` database and `courses` collection!
-
-</div>
+The labs use Mongoose 9. Older tutorials use callbacks and options such as `useNewUrlParser`: those no longer exist.
 
 ---
 
-## 🔑 Connection String Options
-
-<div style="background-color: #e8f5e9; padding: 25px; border-radius: 10px; color: #1a1a1a;">
-
-### Modern Connection String
+## Connecting
 
 ```javascript
-mongoose.connect('mongodb://localhost/playground', {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
+const mongoose = require('mongoose');
+
+async function main() {
+  await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost/playground');
+  console.log('Connected to MongoDB...');
+}
+
+main().catch((err) => {
+  console.error('Could not connect to MongoDB...', err.message);
+  process.exit(1);
 });
 ```
 
-### MongoDB Atlas (Cloud)
+`mongoose.connect` returns a promise: `await` it, and stop when it fails. An API without its database is no use to anyone.
 
-```javascript
-const uri = 'mongodb+srv://username:password@cluster.mongodb.net/playground?retryWrites=true&w=majority';
+The database (`playground`) is created automatically the first time you write to it.
 
-mongoose.connect(uri)
-    .then(() => console.log('Connected to MongoDB Atlas'))
-    .catch(err => console.error('Connection error:', err));
+---
+
+## The connection string
+
+| Where | Connection string |
+|---|---|
+| Local / Docker | `mongodb://localhost/playground` |
+| Atlas | `mongodb+srv://<user>:<password>@cluster0.abcde.mongodb.net/playground` |
+
+The Atlas string contains a **password**. It goes in an environment variable, never in your code:
+
+```
+# .env (in .gitignore)
+MONGODB_URI=mongodb+srv://vivesbib:...@cluster0.abcde.mongodb.net/vivesbib
 ```
 
-### Environment Variables
-
-```javascript
-// .env file
-MONGODB_URI=mongodb://localhost/playground
-
-// index.js
-require('dotenv').config();
-mongoose.connect(process.env.MONGODB_URI);
+```bash
+node --env-file=.env src/server.js
 ```
 
-</div>
+A connection string with a password in your repository costs 2 points in the final project (H4), and is the most common way students leak a database.
 
 ---
 
-## 💡 Best Practices
+## MongoDB Atlas in five steps
 
-<div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50; color: #1a1a1a;">
+1. Create a free account and a free (M0) cluster on [mongodb.com/atlas](https://www.mongodb.com/atlas).
+2. *Database Access*: create a database user with a password (not your Atlas login).
+3. *Network Access*: allow your IP address. For a hosting platform (chapter 13), allow `0.0.0.0/0`.
+4. *Connect → Drivers*: copy the connection string, fill in the password, add the database name after `.net/`.
+5. Put it in `.env` as `MONGODB_URI`, and test with the script above.
 
-### Connection Guidelines
-
-✅ **DO:**
-- Use environment variables for connection strings
-- Handle connection errors with .catch()
-- Close connections when app shuts down
-- Use connection pooling (automatic with Mongoose)
-- Test connection before starting server
-
-❌ **DON'T:**
-- Hardcode connection strings in production
-- Ignore connection errors
-- Create multiple connections unnecessarily
-- Commit credentials to version control
-
-</div>
+| Error | Usually |
+|---|---|
+| `bad auth : authentication failed` | Wrong user or password, or special characters in the password that aren't URL-encoded |
+| Timeout after 30 s, `Server selection timed out` | Your IP address isn't allowed in *Network Access* |
 
 ---
 
-## 🎯 Key Takeaways
+## MongoDB Compass
 
-<div style="background-color: #f5f5f5; padding: 20px; border-radius: 10px; color: #1a1a1a;">
+[Compass](https://www.mongodb.com/products/tools/compass) is a graphical client: paste the same connection string, and you can browse databases and collections, edit documents, and try queries.
 
-### MongoDB Setup Summary
+Use it to check what your code really wrote. In lab 10 you'll use it to make a user admin by hand.
 
-- **MongoDB** = NoSQL document database
-- **Mongoose** = ODM for MongoDB and Node.js
-- Install with `npm install mongoose`
-- Connect with `mongoose.connect()`
-- Connection returns a Promise
-- Database created automatically if doesn't exist
-- Use MongoDB Compass for visual inspection
-- Store credentials securely in production
-
-**Next:** Learn about Schemas and Models!
-
-</div>
+The **MongoDB for VS Code** extension does the same, inside your editor.
 
 ---
 
-<div style="text-align: center; padding: 20px; color: #666;">
+## Check yourself
 
-[🏠 Course Home](../README.md) | [📘 Chapter 7 Home](./README.md)
+1. Two documents in the same collection have different fields. Is that an error in MongoDB? Why would you still want a schema?
+2. Your app works locally but can't connect from your hosting platform. What's the first thing you check in Atlas?
+3. Why is `mongodb://localhost/playground` as a fallback fine, but an Atlas string as a fallback not?
 
-[← Previous: Chapter 7 Intro](./README.md) | [Next: Schemas & Models →](./02-schemas-models.md)
+---
 
-</div>
+[Chapter 7](./README.md) · [Next: Schemas & models →](./02-schemas-models.md)
