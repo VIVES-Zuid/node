@@ -11,11 +11,11 @@ This course takes you from the Node.js basics to building complete back-end appl
 
 This course is shared by three programmes:
 
-| Group | Programme |
-|-------|-----------|
-| **TI** | Toegepaste Informatica |
-| **ACS** | Applied Computer Science (international Erasmus students) |
-| **AO** | Afstandsonderwijs (distance learning) |
+| Group | Class group | Programme | Lessons |
+|-------|-------------|-----------|---------|
+| **TI** | 2SD | Toegepaste Informatica | On campus, Fridays, February – May |
+| **ACS** | 1ACS | Applied Computer Science (international Erasmus students) | On campus, Tuesdays, February – May |
+| **AO** | 3AOTI, 2MDSD | Afstandsonderwijs (distance learning), including the Microdegree Software Development | At your own pace |
 
 The course material is the same for all groups. Each group has its own Classroom 50 classroom for the labs: see [Classroom 50 invites](./classroom50/README.md). Schedules, deadlines and any group-specific arrangements are published on **Toledo**.
 
@@ -192,6 +192,7 @@ graph LR
     J --> K[11. Errors] --> L[12. Testing] --> M[13. Deployment]
 ```
 
+- Build your final project **during** the semester, one step per chapter: see the [Project schedule](./PROJECT-SCHEDULE.md), with the session dates for TI and ACS and a self-paced track for AO.
 - Complete the lab at the end of every chapter: see the [Labs overview](./LABS.md). Labs are autograded by Classroom 50 and give you feedback per requirement.
 - Accept the labs through [Classroom 50 invites](./classroom50/README.md). Each group (TI, ACS, AO) has its own invite page; only use yours.
 - Run the code examples yourself rather than only reading them.
@@ -228,7 +229,7 @@ Your grade is based on the [final project](./FINAL-PROJECT.md): your project sco
 
 > **A good project you cannot explain is a failed project.**
 
-The labs give feedback but do not count towards the grade.
+The labs give feedback but do not count towards the grade. The [Project schedule](./PROJECT-SCHEDULE.md) shows how to build the project step by step next to the labs, with three feedback checkpoints (including a mock defense) that do not count either.
 
 ---
 

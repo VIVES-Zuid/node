@@ -20,4 +20,4 @@ Accept a lab through your group's page in [Classroom 50 invites](./classroom50/R
 | 12 | [Lab 12: Testing](./12-Testing/08-lab.md) | 12-Testing | [template](https://github.com/MilanVives/node-lab-12-testing) |
 | 13 | [Lab 13: Deployment](./13-Deployment/08-lab.md) | 13-Deployment | [template](https://github.com/MilanVives/node-lab-13-deployment) |
 
-After the labs: the [Final project](./FINAL-PROJECT.md). Your final grade is your project score multiplied by how well you master your own code in the oral defense.
+Next to the labs: the [Final project](./FINAL-PROJECT.md). Don't wait until the last lab to start it: the [Project schedule](./PROJECT-SCHEDULE.md) links every lab to a step in your own project, with dates for TI and ACS and a self-paced track for AO. Your final grade is your project score multiplied by how well you master your own code in the oral defense.

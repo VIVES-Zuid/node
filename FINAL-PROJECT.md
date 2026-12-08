@@ -11,6 +11,7 @@ This document is the only official description of the final project. It replaces
 - **Build** your own REST API with Node.js, Express and MongoDB that meets requirements P1 to P15 below.
 - **Deploy** it so it is publicly reachable, and **submit** it through Classroom 50 at least one week before your oral defense.
 - **Defend** it in a 15-minute oral defense in which you explain and change your own code.
+- **Plan** it with the [Project schedule](./PROJECT-SCHEDULE.md): one project step per lab, with dates for TI and ACS, a self-paced track for AO, and three feedback checkpoints. The schedule adds no requirements; this document stays the official description.
 
 Your final grade is your **project score multiplied by how well you master your own code** in the oral defense.
 
@@ -75,7 +76,7 @@ Every requirement has an id. The same ids are used in the rubric, in your evalua
 | P14 | Deployment | The API is live and stable during the deployment window (see [section 5](#5-deadline-and-deployment-window)). `docs/DEPLOYMENT.md` explains step by step how to deploy it. |
 | P15 | Git history | Commit regularly, one feature per commit, spread over the semester. |
 
-The course labs cover every technique you need: Express (lab 04–05), MongoDB and modeling (lab 07–09), auth (lab 10), error handling (lab 11), testing (lab 12) and deployment (lab 13).
+The [Project schedule](./PROJECT-SCHEDULE.md) shows in which step you work on each requirement. The course labs cover every technique you need: Express (lab 04–05), MongoDB and modeling (lab 07–09), auth (lab 10), error handling (lab 11), testing (lab 12) and deployment (lab 13).
 
 ---
 
@@ -205,6 +206,8 @@ You continue in the same repository. The same rules apply, with the deadline one
 ---
 
 ## 10. Checklist before the deadline
+
+Work through the [Project schedule](./PROJECT-SCHEDULE.md) during the semester, and this checklist will hold few surprises.
 
 - [ ] `npm run check` passes C1 to C6
 - [ ] At least 17 endpoints over 4 linked collections; references explained in `SUBMISSION.md`
