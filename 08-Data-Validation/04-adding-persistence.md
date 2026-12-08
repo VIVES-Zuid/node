@@ -1,154 +1,105 @@
-# 💾 Adding Persistence to Our API
+# Adding Persistence
 
-## From In-Memory to Database Storage
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 2rem; border-radius: 10px; color: white; margin: 1rem 0;">
-  <h3>🎯 Goal</h3>
-  <p>Replace in-memory array storage with MongoDB persistence in the Library application</p>
-</div>
+The Vivesbib API from lab 05 keeps its genres in an array: restart the server, and every change is gone. This page and the next four replace the array with MongoDB.
 
 ---
 
-## 🚀 Getting Started
+## Connect in `server.js`
 
-### Prerequisites
+```javascript
+// src/server.js
+const mongoose = require('mongoose');
+const app = require('./app');
 
-- **Starter Code**: the starter of [Lab 08](./10-lab.md) (accept it via your group's page in [Classroom 50 invites](../classroom50/README.md))
-- **Focus**: Genres route migration
-- **Database**: MongoDB with Mongoose
+const uri = process.env.MONGODB_URI || 'mongodb://localhost/vivesbib';
+const port = process.env.PORT || 3000;
 
-```mermaid
-graph LR
-    A[In-Memory Array] --> B[Migration]
-    B --> C[MongoDB Storage]
-    style A fill:#ef4444,stroke:#dc2626,color:#fff
-    style B fill:#f59e0b,stroke:#d97706,color:#fff
-    style C fill:#10b981,stroke:#059669,color:#fff
+mongoose.connect(uri)
+  .then(() => {
+    console.log('Connected to MongoDB...');
+    app.listen(port, () => console.log(`Listening on port ${port}...`));
+  })
+  .catch((err) => {
+    console.error('Could not connect to MongoDB...', err.message);
+    process.exit(1);
+  });
 ```
 
----
+Two decisions:
 
-## 📦 Step 1: Install Mongoose
-
-```bash
-npm install mongoose
-```
-
-<div style="background: #dbeafe; border-left: 4px solid #3b82f6; padding: 1rem; margin: 1rem 0;">
-  <strong>⚠️ Important:</strong> Make sure MongoDB is running before starting your application!
-</div>
+| Decision | Why |
+|---|---|
+| Connect in `server.js`, not `app.js` | The tests `require('./app')` and connect to their **own** in-memory database |
+| Listen only **after** connecting | No requests come in before the database is ready |
 
 ---
 
-## 🔌 Step 2: Connect to MongoDB
+## A model file
 
-### In `index.js`
+`src/models/genre.js`:
 
 ```javascript
 const mongoose = require('mongoose');
+const Joi = require('joi');
 
-mongoose.connect('mongodb://localhost/vivesbib')
-  .then(() => console.log('Connected to MongoDB'))
-  .catch(err => console.log('Could not connect to MongoDB...'));
-```
-
-### Connection Flow
-
-```mermaid
-sequenceDiagram
-    participant App
-    participant Mongoose
-    participant MongoDB
-    App->>Mongoose: require('mongoose')
-    App->>Mongoose: connect('mongodb://localhost/vivesbib')
-    Mongoose->>MongoDB: Establish connection
-    MongoDB-->>Mongoose: Connection success
-    Mongoose-->>App: Promise resolved
-    App->>App: console.log('Connected to MongoDB')
-```
-
----
-
-## 🗂️ Step 3: Define Schema and Model
-
-### In `routes/genres.js`
-
-```javascript
-const mongoose = require('mongoose');
-
-// Define Schema
-const genreSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: true,
-    minlength: 5,
-    maxlength: 50
-  }
-});
-
-// Create Model
-const Genre = mongoose.model('Genre', genreSchema);
-```
-
----
-
-## 🎨 Refactoring: Combine Schema and Model
-
-Instead of separate declarations:
-
-```javascript
-// ❌ Verbose approach
-const genreSchema = new mongoose.Schema({ /* ... */ });
-const Genre = mongoose.model('Genre', genreSchema);
-```
-
-Use a combined approach:
-
-```javascript
-// ✅ Concise approach
 const Genre = mongoose.model('Genre', new mongoose.Schema({
-  name: {
-    type: String,
-    required: true,
-    minlength: 5,
-    maxlength: 50
-  }
+  name: { type: String, required: true, minlength: 5, maxlength: 50 }
 }));
+
+function validateGenre(genre) {
+  const schema = Joi.object({
+    name: Joi.string().min(5).max(50).required()
+  });
+  return schema.validate(genre);
+}
+
+module.exports = { Genre, validate: validateGenre };
 ```
+
+The **model** (rules for the database) and the **Joi function** (rules for the request) live side by side, so you see at once whether they match. This is the convention lab 08 asks for.
 
 ---
 
-## 🗑️ Step 4: Remove In-Memory Storage
-
-Delete the old array:
+## Using it in a router
 
 ```javascript
-// ❌ Remove this
-const genres = [
-  { id: 1, name: 'Action' },
-  { id: 2, name: 'Horror' },
-  { id: 3, name: 'Romance' }
-];
+// src/routes/genres.js
+const express = require('express');
+const { Genre, validate } = require('../models/genre');
+
+const router = express.Router();
+
+// the routes on the next pages
+
+module.exports = router;
 ```
 
-<div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 1rem; margin: 1rem 0;">
-  <strong>✅ Ready!</strong> Your model is now set up for database operations.
-</div>
+Delete the `genres` array and the old `validateGenre` from the router: the model file replaces both.
 
 ---
 
-## 📋 Summary
+## The new layout
 
-What we've accomplished:
-
-1. ✅ Installed Mongoose
-2. ✅ Connected to MongoDB
-3. ✅ Defined Genre schema with validation
-4. ✅ Created Genre model
-5. ✅ Removed in-memory storage
-
-**Next**: Update all CRUD endpoints to use MongoDB!
+```
+src/
+├── app.js              middleware + routers (no database code)
+├── server.js           connects to MongoDB, then listens
+├── middleware/
+├── models/
+│   ├── genre.js        { Genre, validate }
+│   └── customer.js     lab 08, R5
+└── routes/
+    ├── genres.js
+    └── customers.js
+```
 
 ---
 
-[← Previous: Custom Validators](03-custom-validators.md) | [🏠 Home](../README.md) | [Next: Refactoring GET Endpoints →](05-refactoring-get.md)
+## Check yourself
+
+1. Why doesn't `app.js` call `mongoose.connect`?
+2. What happens if MongoDB is down when you run `npm start`? And why is that better than starting anyway?
+
+---
+
+[← Custom validators](./03-custom-validators.md) · [Chapter 8](./01-introduction.md) · [Next: Refactoring GET →](./05-refactoring-get.md)

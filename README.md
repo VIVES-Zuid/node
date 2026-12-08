@@ -97,7 +97,7 @@ Connecting to MongoDB, schemas and models, CRUD operations, querying, pagination
 
 ### [8. Data Validation](./08-Data-Validation/01-introduction.md)
 
-Mongoose validation, built-in and custom validators, and adding persistence to the Express API.
+Mongoose validation, built-in and custom validators, moving the Express API to MongoDB, ObjectId validation and duplicate checks.
 
 - [01 - Introduction](./08-Data-Validation/01-introduction.md)
 - [02 - Validation in Mongoose](./08-Data-Validation/02-validation-mongoose.md)
@@ -108,7 +108,7 @@ Mongoose validation, built-in and custom validators, and adding persistence to t
 - [07 - Refactoring PUT](./08-Data-Validation/07-refactoring-put.md)
 - [08 - Refactoring DELETE](./08-Data-Validation/08-refactoring-delete.md)
 - [09 - Testing](./08-Data-Validation/09-testing.md)
-- [10 - Lab Assignment](./08-Data-Validation/10-lab.md)
+- [10 - Lab & Exercise](./08-Data-Validation/10-lab.md)
 
 ### [9. Mongoose Modeling](./09-Mongoose-Modeling/01-intro.md)
 

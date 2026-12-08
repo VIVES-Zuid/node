@@ -1,209 +1,104 @@
-# 🗑️ Refactoring DELETE Endpoint
-
-## Removing Documents from MongoDB
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 2rem; border-radius: 10px; color: white; margin: 1rem 0;">
-  <h3>🎯 Goal</h3>
-  <p>Convert DELETE endpoint from array removal to MongoDB document deletion</p>
-</div>
+# Refactoring DELETE
 
 ---
 
-## ❌ DELETE Genre: `/api/genres/:id`
+## Deleting a genre
 
-### ❌ Before (Array Splice)
+Before:
 
 ```javascript
 router.delete('/:id', (req, res) => {
-  const genre = genres.find(c => c.id === parseInt(req.params.id));
-  if (!genre) 
-    return res.status(404).send('The genre with the given ID was not found.');
-  
-  const index = genres.indexOf(genre);
-  genres.splice(index, 1);
-  
+  const genre = genres.find(g => g.id === parseInt(req.params.id));
+  if (!genre) return res.status(404).send('The genre with the given ID was not found.');
+
+  genres.splice(genres.indexOf(genre), 1);
   res.send(genre);
 });
 ```
 
-### ✅ After (MongoDB Delete)
+After:
 
 ```javascript
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', validateObjectId, async (req, res) => {
   const genre = await Genre.findByIdAndDelete(req.params.id);
-  
-  if (!genre) 
-    return res.status(404).send('The genre with the given ID was not found.');
-  
+  if (!genre) return res.status(404).send('The genre with the given ID was not found.');
+
   res.send(genre);
 });
 ```
 
----
-
-## 🔍 Key Changes Explained
-
-### 1. **Async Function**
-```javascript
-async (req, res) => { /* ... */ }
-```
-
-### 2. **Single Delete Operation**
-```javascript
-const genre = await Genre.findByIdAndDelete(req.params.id);
-```
-
-This replaces:
-- Finding the genre
-- Getting its index
-- Removing it with splice
-
-### 3. **Returns Deleted Document**
-The deleted document is returned, allowing you to send it back to the client
+Find, check and remove in one call. `findByIdAndRemove` from older tutorials no longer exists.
 
 ---
 
-## 🎯 Delete Methods in Mongoose
-
-### findByIdAndDelete() ⭐ (Recommended)
+## The complete router
 
 ```javascript
-const genre = await Genre.findByIdAndDelete(id);
-```
+const express = require('express');
+const { Genre, validate } = require('../models/genre');
+const validateObjectId = require('../middleware/validateObjectId');
 
-**Returns:** The deleted document (or `null` if not found)
+const router = express.Router();
+const NOT_FOUND = 'The genre with the given ID was not found.';
 
-### deleteOne()
+router.get('/', async (req, res) => {
+  res.send(await Genre.find().sort('name'));
+});
 
-```javascript
-const result = await Genre.deleteOne({ _id: id });
-```
+router.get('/:id', validateObjectId, async (req, res) => {
+  const genre = await Genre.findById(req.params.id);
+  if (!genre) return res.status(404).send(NOT_FOUND);
+  res.send(genre);
+});
 
-**Returns:** 
-```javascript
-{
-  acknowledged: true,
-  deletedCount: 1  // 0 if not found
-}
-```
+router.post('/', async (req, res) => {
+  const { error } = validate(req.body);
+  if (error) return res.status(400).send(error.details[0].message);
 
-### deleteMany()
+  const genre = await Genre.create({ name: req.body.name });
+  res.status(201).send(genre);
+});
 
-```javascript
-const result = await Genre.deleteMany({ isPublished: false });
-```
+router.put('/:id', validateObjectId, async (req, res) => {
+  const { error } = validate(req.body);
+  if (error) return res.status(400).send(error.details[0].message);
 
-**Returns:** Count of deleted documents
+  const genre = await Genre.findByIdAndUpdate(req.params.id, { name: req.body.name },
+    { returnDocument: 'after', runValidators: true });
+  if (!genre) return res.status(404).send(NOT_FOUND);
+  res.send(genre);
+});
 
----
-
-## 📊 Comparison
-
-| Method | Use Case | Returns | Best For |
-|--------|----------|---------|----------|
-| `findByIdAndDelete()` | Delete by ID | Deleted document | RESTful APIs |
-| `deleteOne()` | Delete first match | Delete result | Batch operations |
-| `deleteMany()` | Delete all matches | Delete count | Cleanup tasks |
-
----
-
-## 🔄 Flow Diagram
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Express
-    participant Mongoose
-    participant MongoDB
-    
-    Client->>Express: DELETE /api/genres/:id
-    Express->>Mongoose: findByIdAndDelete(id)
-    Mongoose->>MongoDB: Delete document
-    
-    alt Document Found
-        MongoDB-->>Mongoose: Deleted document
-        Mongoose-->>Express: Return genre
-        Express-->>Client: 200 OK + deleted genre
-    else Document Not Found
-        MongoDB-->>Mongoose: null
-        Mongoose-->>Express: null
-        Express-->>Client: 404 Not Found
-    end
-```
-
----
-
-## 💡 Example Request/Response
-
-### Request
-```http
-DELETE /api/genres/60660697a67cea840cebd666
-```
-
-### Response (Success)
-```json
-{
-  "_id": "60660697a67cea840cebd666",
-  "name": "Science Fiction",
-  "__v": 0
-}
-```
-
-### Response (Not Found)
-```
-404 Not Found
-The genre with the given ID was not found.
-```
-
----
-
-## ⚠️ Deprecated Method
-
-You might see older code using:
-
-```javascript
-// ❌ Deprecated
-await Genre.findByIdAndRemove(id);
-```
-
-**Use instead:**
-
-```javascript
-// ✅ Current
-await Genre.findByIdAndDelete(id);
-```
-
----
-
-## 🎨 Complete DELETE Endpoint
-
-```javascript
-router.delete('/:id', async (req, res) => {
-  // Try to delete the genre
+router.delete('/:id', validateObjectId, async (req, res) => {
   const genre = await Genre.findByIdAndDelete(req.params.id);
-  
-  // Check if it existed
-  if (!genre) {
-    return res.status(404).send('The genre with the given ID was not found.');
-  }
-  
-  // Return the deleted genre
+  if (!genre) return res.status(404).send(NOT_FOUND);
   res.send(genre);
 });
+
+module.exports = router;
 ```
 
-**Clean and Simple!** ✨
+Five endpoints, about 35 lines. The customers router of lab 08 (R5) has exactly the same shape.
 
 ---
 
-<div style="background: #dbeafe; border-left: 4px solid #3b82f6; padding: 1rem; margin: 1rem 0;">
-  <strong>💡 Pro Tip:</strong> Returning the deleted document is useful for confirmation and undo operations.
-</div>
+## What's still missing
 
-<div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 1rem; margin: 1rem 0;">
-  <strong>⚠️ Important:</strong> Delete operations are permanent! Consider implementing soft deletes for important data.
-</div>
+Look at the routes above and ask: what if MongoDB goes down **during** a request?
+
+```javascript
+const genre = await Genre.findById(req.params.id);   // throws: connection lost
+```
+
+Express 5 catches the rejected promise and answers with a 500 and an HTML stack trace. That's better than a crash, but not an answer you want to give a client. Chapter 11 adds one central place that turns every error into a clean JSON response.
 
 ---
 
-[← Previous: Refactoring PUT](07-refactoring-put.md) | [🏠 Home](../README.md) | [Next: Testing the Application →](09-testing.md)
+## Check yourself
+
+1. Why doesn't `DELETE` need Joi validation?
+2. The genres and customers routers are almost identical. Name one thing in them that you could move into a shared function or middleware.
+
+---
+
+[← Refactoring PUT](./07-refactoring-put.md) · [Chapter 8](./01-introduction.md) · [Next: Testing →](./09-testing.md)

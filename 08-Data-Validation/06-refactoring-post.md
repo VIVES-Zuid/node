@@ -1,176 +1,101 @@
-# ➕ Refactoring POST Endpoint
-
-## Creating New Documents in MongoDB
-
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 2rem; border-radius: 10px; color: white; margin: 1rem 0;">
-  <h3>🎯 Goal</h3>
-  <p>Convert POST endpoint from array manipulation to MongoDB document creation</p>
-</div>
+# Refactoring POST
 
 ---
 
-## 📝 POST New Genre: `/api/genres`
+## Creating a genre
 
-### ❌ Before (Array Push)
+Before:
 
 ```javascript
 router.post('/', (req, res) => {
   const { error } = validateGenre(req.body);
-  if (error) 
-    return res.status(400).send(error.details[0].message);
-  
-  const genre = {
-    id: genres.length + 1,
-    name: req.body.name
-  };
-  
+  if (error) return res.status(400).send(error.details[0].message);
+
+  const genre = { id: Math.max(0, ...genres.map(g => g.id)) + 1, name: req.body.name };
   genres.push(genre);
-  res.send(genre);
+  res.status(201).send(genre);
 });
 ```
 
-### ✅ After (MongoDB Save)
+After:
 
 ```javascript
 router.post('/', async (req, res) => {
-  const { error } = validateGenre(req.body);
-  if (error) 
-    return res.status(400).send(error.details[0].message);
-  
-  let genre = new Genre({ name: req.body.name });
-  genre = await genre.save();
-  
-  res.send(genre);
+  const { error } = validate(req.body);
+  if (error) return res.status(400).send(error.details[0].message);
+
+  const genre = new Genre({ name: req.body.name });
+  await genre.save();
+  res.status(201).send(genre);
 });
 ```
 
----
+No id calculation: MongoDB gives the genre an `_id`. The response now contains it:
 
-## 🔍 Key Changes Explained
-
-### 1. **Async Function**
-```javascript
-// Add async keyword
-async (req, res) => { /* ... */ }
+```json
+{ "name": "Comedy", "_id": "6650a1c2e4b0f1a2b3c4d5e6", "__v": 0 }
 ```
-
-### 2. **Create Model Instance**
-```javascript
-// Create new Genre object
-let genre = new Genre({ name: req.body.name });
-```
-
-### 3. **Save to Database**
-```javascript
-// Save and get the saved document (with _id)
-genre = await genre.save();
-```
-
-### 4. **No Manual ID**
-MongoDB automatically generates `_id` field - no need for `id: genres.length + 1`
 
 ---
 
-## 📊 Flow Diagram
+## The flow
 
 ```mermaid
 sequenceDiagram
-    participant Client
-    participant Express
-    participant Validation
-    participant Mongoose
-    participant MongoDB
-    
-    Client->>Express: POST /api/genres
-    Express->>Validation: validateGenre(req.body)
-    
-    alt Validation Fails
-        Validation-->>Client: 400 Bad Request
-    else Validation Passes
-        Validation->>Express: Continue
-        Express->>Mongoose: new Genre(data)
-        Express->>Mongoose: genre.save()
-        Mongoose->>MongoDB: Insert Document
-        MongoDB-->>Mongoose: Return saved doc with _id
-        Mongoose-->>Express: Return genre
-        Express-->>Client: 200 OK + genre object
-    end
+    participant C as Client
+    participant R as Route
+    participant J as Joi
+    participant M as Mongoose
+    participant DB as MongoDB
+    C->>R: POST /api/genres { name }
+    R->>J: validate(req.body)
+    J-->>R: error?
+    R-->>C: 400 (if invalid)
+    R->>M: new Genre().save()
+    M->>M: schema validation
+    M->>DB: insert
+    DB-->>M: ok
+    R-->>C: 201 + genre with _id
 ```
 
 ---
 
-## 🎯 What Gets Saved?
+## Duplicates: `unique` and 409
 
-### Input (Request Body)
-```json
-{
-  "name": "Science Fiction"
-}
-```
-
-### Output (Response)
-```json
-{
-  "_id": "60660697a67cea840cebd666",
-  "name": "Science Fiction",
-  "__v": 0
-}
-```
-
-**Fields Explained:**
-- `_id`: MongoDB-generated unique identifier
-- `name`: The genre name we provided
-- `__v`: Version key (Mongoose internal use)
-
----
-
-## 🔒 Validation Still Works!
-
-The Joi validation runs **before** MongoDB:
+"Two genres can't have the same name":
 
 ```javascript
-const { error } = validateGenre(req.body);
-if (error) 
-  return res.status(400).send(error.details[0].message);
+name: { type: String, required: true, minlength: 5, maxlength: 50, unique: true }
 ```
 
-This catches:
-- Missing required fields
-- Invalid data types
-- Business rule violations
+`unique` creates a **unique index** in MongoDB. Saving a duplicate fails in the **database**, with a different error:
 
-Then Mongoose schema validation provides an additional layer:
-- minlength/maxlength
-- required fields
-- Custom validators
+```
+MongoServerError: E11000 duplicate key error collection: vivesbib.genres index: name_1 dup key: { name: "Comedy" }
+```
 
----
-
-## 💡 Alternative: Direct Save
-
-You can also save in one line:
+Check it yourself first, and answer with **409 Conflict**:
 
 ```javascript
-const genre = await new Genre({ name: req.body.name }).save();
+const exists = await Genre.findOne({ name: req.body.name });
+if (exists) return res.status(409).send('A genre with this name already exists.');
 ```
 
-But the two-step approach is clearer:
+| Status | Means |
+|---|---|
+| 400 Bad Request | The input itself is wrong (too short, missing) |
+| 409 Conflict | The input is fine, but conflicts with what's already stored |
 
-```javascript
-let genre = new Genre({ name: req.body.name });
-genre = await genre.save();
-```
+Keep the unique index as well: two requests at the same moment can both pass the `findOne` check. The index is the guarantee; the check gives the nice message. Lab 10 uses this for email addresses (with a 400, as the lab asks).
 
 ---
 
-<div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 1rem; margin: 1rem 0;">
-  <strong>⚠️ Important:</strong> Always await <code>.save()</code> to ensure the document is persisted before responding to the client.
-</div>
+## Check yourself
 
-<div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 1rem; margin: 1rem 0;">
-  <strong>✅ Best Practice:</strong> Keep Joi validation for request validation and Mongoose validation for data integrity.
-</div>
+1. Why does the response of the `POST` contain `_id` even though the client didn't send one?
+2. Joi passes, but `save()` throws a `ValidationError`. How is that possible, if both have the same rules?
+3. Two users register with the same email at the same millisecond. What stops the second one?
 
 ---
 
-[← Previous: Refactoring GET](05-refactoring-get.md) | [🏠 Home](../README.md) | [Next: Refactoring PUT →](07-refactoring-put.md)
+[← Refactoring GET](./05-refactoring-get.md) · [Chapter 8](./01-introduction.md) · [Next: Refactoring PUT →](./07-refactoring-put.md)
