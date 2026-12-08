@@ -219,7 +219,7 @@ Mock defenses take place in **sessions 11 and 12**: half of the group in each se
 
 **Project:**
 
-- Deploy your API (Render, Railway, Fly.io, a Linux VM...) with a production database and production environment variables (P14).
+- Deploy your API (Render, or a Linux VM with PM2 and Nginx: see chapter 13) with a production database and production environment variables (P14).
 - Write `docs/DEPLOYMENT.md` step by step, so someone else could deploy it from a clean clone (P14, H3).
 - Write `docs/API.md`: every endpoint with an example request and response (P13).
 - Put the live URL in `SUBMISSION.md` and run `npm run check` until C1–C6 pass. Then `npm run submit`.
